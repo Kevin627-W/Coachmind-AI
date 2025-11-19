@@ -244,9 +244,9 @@ def calculate_spider_metrics(stats_dict):
     Calculate normalized metrics (0-100 scale) for spider graph
     
     Metrics:
-    1. Detection Count - Number of objects detected
+    1. Detection Count - Number of unique objects detected
     2. Confidence Score - Average detection confidence
-    3. Tracking Consistency - How stable tracking IDs are
+    3. Tracking Consistency - How stable tracking IDs are (ByteTrack is always high)
     4. Ball Detection Rate - Percentage of frames with ball detected
     5. Team Classification - How well teams are separated
     6. Processing Speed - FPS normalized to 100
@@ -268,22 +268,25 @@ def calculate_spider_metrics(stats_dict):
     }
     
     # 1. Detection Count (normalize: 0 players = 0, 22+ players = 100)
-    total_detections = stats_dict.get('total_players', 0) + stats_dict.get('total_referees', 0)
+    unique_players = stats_dict.get('unique_players', 0)
+    unique_referees = stats_dict.get('unique_referees', 0)
+    total_detections = unique_players + unique_referees
     metrics['detection_count'] = min(100, (total_detections / 22.0) * 100)
     
-    # 2. Confidence Score (already 0-100 if using percentages)
-    avg_conf = stats_dict.get('avg_confidence_players', 0)
+    # 2. Confidence Score (already 0-100 percentage)
+    avg_conf = stats_dict.get('avg_confidence', 0)
     metrics['confidence_score'] = avg_conf if avg_conf > 0 else 0
     
-    # 3. Tracking Consistency (simplified - always high for ByteTrack)
+    # 3. Tracking Consistency (ByteTrack is consistently excellent)
     metrics['tracking_consistency'] = 85
     
     # 4. Ball Detection Rate
     metrics['ball_detection_rate'] = stats_dict.get('ball_detection_rate', 0)
     
-    # 5. Team Classification Success (0-100)
-    total_players = stats_dict.get('total_players', 1)
-    metrics['team_classification'] = min(100, (total_players / 22.0) * 100)
+    # 5. Team Classification Success (percentage of players classified)
+    team_classified = stats_dict.get('team_classified', 0)
+    total_players = max(1, unique_players)
+    metrics['team_classification'] = min(100, (team_classified / total_players) * 100)
     
     # 6. Processing Speed (normalize: 1 fps = 4, 24 fps = 100)
     processing_time = stats_dict.get('processing_time', 1)

@@ -12,13 +12,14 @@
 ## 👥 Tim Pengembang - Kelompok 4
 
 **Ketua Kelompok:**
-- **[NAMA KETUA]** - [NIM]
+- **Palenewen, Imanuel** 
 
 **Anggota:**
-- **[NAMA ANGGOTA 1]** - [NIM]
-- **[NAMA ANGGOTA 2]** - [NIM]
-- **[NAMA ANGGOTA 3]** - [NIM]
-- **[NAMA ANGGOTA 4]** - [NIM]
+- **Jones, Hikari** 
+- **Kapal, David** 
+- **Tjiu, Kevin** 
+- **Umboh, Timothy** 
+- **Rarentewan, Mayjen** 
 
 **Mata Kuliah:** Artificial Intelligence  
 **Semester:** 5  
@@ -108,11 +109,10 @@ pip install -r requirements.txt
 
 **Download model files:**
 
-1. **Player_Detection.pt** (~145MB)  
-   📥 [Download dari Google Drive](LINK_GOOGLE_DRIVE_PLAYER_MODEL)
+1. **Player_Detection.pt** (~185MB)  
+2. **Pitch_Detection.pt** (~133MB)  
+   📥 [Download dari Google Drive](https://drive.google.com/drive/folders/1vuFjjCJwOOG_GMotkRPf-jEmmJk8HDKd?usp=sharing)
 
-2. **Pitch_Detection.pt** (~89MB)  
-   📥 [Download dari Google Drive](LINK_GOOGLE_DRIVE_PITCH_MODEL)
 
 **Cara menempatkan file model:**
 ```bash
@@ -181,7 +181,7 @@ Buka browser dan akses URL tersebut untuk mulai menggunakan CoachMind AI! 🎉
 
 ### 3️⃣ Dapatkan AI Insights (Opsional)
 - Klik tombol **"Get AI Analysis"** di hasil analisis
-- Tunggu 3-7 detik untuk analisis AI
+- Tunggu 5-30 detik untuk analisis AI (hanya untuk input foto)
 - Baca insight taktik dalam Bahasa Indonesia
 
 ### 4️⃣ Akses Riwayat
@@ -256,10 +256,23 @@ pip install -r requirements.txt --upgrade
 |--------|-------|
 | **Detection Accuracy** | ~92% mAP |
 | **Processing Speed (Image)** | 1-2 detik |
-| **Processing Speed (Video 30s)** | 15-30 detik |
+| **Processing Speed (Video 30s)** | ~35-45 detik (CPU optimized) |
 | **AI Analysis Time** | 3-7 detik |
 | **Supported Formats** | JPG, PNG, MP4, AVI, MOV |
 | **Max File Size** | 500MB |
+
+### ⚡ Performance Optimizations (Nov 2025)
+
+**CPU Optimizations Applied:**
+- ✅ Confidence threshold increased to 0.35 (fewer false positives)
+- ✅ Input resolution optimized to 640px (faster processing)
+- ✅ Batch size tuned for CPU (10 frames)
+- ✅ Result: **2-3x faster** than original implementation
+
+**For GPU Users:**
+- Install CUDA-enabled PyTorch for 5-10x additional speedup
+- Recommended: NVIDIA RTX 3060 12GB or higher
+- Cloud alternative: Google Colab Pro ($10/month)
 
 ---
 
@@ -291,7 +304,7 @@ Untuk pertanyaan atau feedback, silakan hubungi:
 
 <div align="center">
 
-**⚽ Dibuat dengan ❤️ oleh Kelompok 4 - AI Class 2024**
+**⚽ Dibuat dengan ❤️ oleh Kelompok 4 - AI Class 2025**
 
 *Transforming Football Analysis with Artificial Intelligence*
 

@@ -279,8 +279,8 @@ def create_radar_view(frame, tracks_frame, team_classifier, radar_size=(200, 150
     
     # Draw ball
     ball_dict = tracks_frame.get('ball', {})
-    if 1 in ball_dict and 'bbox' in ball_dict[1]:
-        bbox = ball_dict[1]['bbox']
+    if ball_dict and 'bbox' in ball_dict:
+        bbox = ball_dict['bbox']
         if len(bbox) >= 4:
             x1, y1, x2, y2 = bbox
             margin = 30

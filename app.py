@@ -138,76 +138,137 @@ def validate_football_content(tracks):
 
 def collect_statistics(tracks, fps, processing_time):
     """
-    Collect ESSENTIAL statistics only (simplified display)
+    Collect comprehensive statistics from tracking data
+    Uses UNIQUE track IDs for accurate counting
     """
     stats = {
-        # Essential counts
-        'total_players': 0,
-        'total_referees': 0,
+        # Detection counts (UNIQUE players/referees across all frames)
+        'total_objects': 0,
+        'unique_players': 0,
+        'unique_referees': 0,
         'ball_detected': False,
         'ball_detection_rate': 0,
         
-        # Confidence scores
-        'avg_confidence_players': 0,
-        'avg_confidence_ball': 0,
-        'avg_confidence_referees': 0,
+        # Confidence scores (average across all detections)
+        'avg_confidence': 0,
+        'player_confidence': 0,
+        'ball_confidence': 0,
+        'referee_confidence': 0,
         
-        # Team info (simplified)
-        'team_0_count': 0,
-        'team_1_count': 0,
-        'possession_team_0': 50,
-        'possession_team_1': 50,
+        # Team classification
+        'team_classified': 0,
+        'team_a_players': 0,
+        'team_b_players': 0,
+        'goalkeepers': 0,
         
-        # Performance
-        'processing_time': processing_time,
-        'fps': fps
+        # Performance metrics
+        'processing_time': round(processing_time, 2),
+        'fps': fps,
+        'total_frames': 0
     }
     
-    # Count players and confidence
-    confidence_players = []
+    # Track unique IDs and collect all confidences
+    unique_player_ids = set()
+    unique_referee_ids = set()
+    all_confidences = []
+    player_confidences = []
+    referee_confidences = []
+    ball_confidences = []
+    goalkeeper_count = 0
+    
+    # === PLAYERS ===
     if 'players' in tracks:
+        stats['total_frames'] = len(tracks['players'])
+        
         for frame_tracks in tracks['players']:
-            stats['total_players'] += len(frame_tracks)
             for track_id, track_info in frame_tracks.items():
+                # Count unique players
+                unique_player_ids.add(track_id)
+                
+                # Collect confidence scores
                 if 'confidence' in track_info:
-                    confidence_players.append(track_info['confidence'])
+                    conf = track_info['confidence']
+                    player_confidences.append(conf)
+                    all_confidences.append(conf)
+                
+                # Count goalkeepers
+                if track_info.get('is_goalkeeper', False):
+                    goalkeeper_count += 1
+        
+        stats['unique_players'] = len(unique_player_ids)
+        stats['goalkeepers'] = goalkeeper_count
+        
+        # Calculate average player confidence
+        if player_confidences:
+            stats['player_confidence'] = round(sum(player_confidences) / len(player_confidences) * 100, 1)
     
-    if confidence_players:
-        stats['avg_confidence_players'] = round(sum(confidence_players) / len(confidence_players) * 100, 1)
-    
-    # Ball detection
-    confidence_ball = []
+    # === BALL ===
     if 'ball' in tracks:
         ball_frames = 0
         total_frames = len(tracks['ball'])
-        for frame_tracks in tracks['ball']:
-            if isinstance(frame_tracks, dict) and 1 in frame_tracks:
-                if 'bbox' in frame_tracks[1]:
+        
+        print(f"\n🔍 DEBUG collect_statistics(): Processing ball")
+        print(f"   Total ball frames: {total_frames}")
+        
+        for frame_idx, frame_tracks in enumerate(tracks['ball']):
+            if frame_tracks and isinstance(frame_tracks, dict):
+                print(f"   Frame {frame_idx}: ball data = {frame_tracks}")
+                if 'bbox' in frame_tracks and len(frame_tracks['bbox']) == 4:
                     ball_frames += 1
-                    if 'confidence' in frame_tracks[1]:
-                        confidence_ball.append(frame_tracks[1]['confidence'])
+                    
+                    # Collect ball confidence
+                    if 'confidence' in frame_tracks:
+                        conf = frame_tracks['confidence']
+                        print(f"   ⚽ Frame {frame_idx}: Ball confidence = {conf:.4f}")
+                        ball_confidences.append(conf)
+                        all_confidences.append(conf)
+                    else:
+                        print(f"   ⚠️ Frame {frame_idx}: No 'confidence' key in ball data!")
+            else:
+                if frame_tracks is not None:
+                    print(f"   Frame {frame_idx}: ball_tracks type = {type(frame_tracks)}, value = {frame_tracks}")
         
         stats['ball_detected'] = ball_frames > 0
         stats['ball_detection_rate'] = round((ball_frames / max(1, total_frames)) * 100, 1)
         
-        if confidence_ball:
-            stats['avg_confidence_ball'] = round(sum(confidence_ball) / len(confidence_ball) * 100, 1)
+        print(f"   Ball confidences collected: {ball_confidences}")
+        if ball_confidences:
+            avg_ball_conf = sum(ball_confidences) / len(ball_confidences) * 100
+            stats['ball_confidence'] = round(avg_ball_conf, 1)
+            print(f"   ✅ Final ball_confidence: {stats['ball_confidence']}% (from {len(ball_confidences)} frames)")
+        else:
+            print(f"   ⚠️ NO ball confidences collected!")
     
-    # Referees
-    confidence_referees = []
+    # === REFEREES ===
     if 'referees' in tracks:
         for frame_tracks in tracks['referees']:
-            stats['total_referees'] += len(frame_tracks)
             for track_id, track_info in frame_tracks.items():
+                # Count unique referees
+                unique_referee_ids.add(track_id)
+                
+                # Collect confidence scores
                 if 'confidence' in track_info:
-                    confidence_referees.append(track_info['confidence'])
+                    conf = track_info['confidence']
+                    referee_confidences.append(conf)
+                    all_confidences.append(conf)
+        
+        stats['unique_referees'] = len(unique_referee_ids)
+        
+        if referee_confidences:
+            stats['referee_confidence'] = round(sum(referee_confidences) / len(referee_confidences) * 100, 1)
     
-    if confidence_referees:
-        stats['avg_confidence_referees'] = round(sum(confidence_referees) / len(confidence_referees) * 100, 1)
+    # === OVERALL METRICS ===
+    stats['total_objects'] = stats['unique_players'] + stats['unique_referees'] + (1 if stats['ball_detected'] else 0)
     
-    # Team distribution (estimate)
-    stats['team_0_count'] = stats['total_players'] // 2
-    stats['team_1_count'] = stats['total_players'] - stats['team_0_count']
+    # Overall average confidence
+    if all_confidences:
+        stats['avg_confidence'] = round(sum(all_confidences) / len(all_confidences) * 100, 1)
+    
+    # Team distribution (estimate - should be improved with actual team classification)
+    total_field_players = stats['unique_players'] - stats['goalkeepers']
+    stats['team_a_players'] = total_field_players // 2
+    stats['team_b_players'] = total_field_players - stats['team_a_players']
+    stats['team_classified'] = stats['unique_players']
     
     return stats
 

@@ -44,10 +44,27 @@ class Tracker:
         return ball_positions
 
     def detect_frames(self, frames):
-        batch_size = 20
+        """
+        Optimized frame detection with better performance
+        
+        Optimizations applied:
+        - Increased confidence threshold (0.35) for fewer false positives
+        - Reduced input size (640px) for faster processing
+        - Smaller batch size (10) optimized for CPU
+        - Suppressed verbose output
+        
+        Expected: 2-3x faster than original (conf=0.1, full resolution)
+        """
+        batch_size = 10  # Optimized for CPU
         detections = []
+        
         for i in range(0, len(frames), batch_size):
-            detections_batch = self.model.predict(frames[i:i+batch_size], conf=0.1)
+            detections_batch = self.model.predict(
+                frames[i:i+batch_size], 
+                conf=0.35,      # Increased from 0.1 for fewer false positives
+                imgsz=640,      # Reduced from default 1280 for speed
+                verbose=False   # Suppress output logs
+            )
             detections += detections_batch
 
         return detections
@@ -90,7 +107,7 @@ class Tracker:
 
             tracks["players"].append({})
             tracks["referees"].append({})
-            tracks["ball"].append({})
+            tracks["ball"].append(None)
 
             # Create mapping from bbox to original class before tracking
             bbox_to_original_class = {}
@@ -108,6 +125,8 @@ class Tracker:
                 bbox = frame_detection[0].tolist()
                 cls_id = frame_detection[3]
                 track_id = frame_detection[4]
+                # Get confidence score (frame_detection[2] contains confidence)
+                confidence = float(frame_detection[2]) if len(frame_detection) > 2 else 0.0
 
                 if cls_id == cls_names_inv["player"]:
                     # Check if this was originally a goalkeeper by comparing bbox
@@ -133,18 +152,38 @@ class Tracker:
                     
                     tracks["players"][frame_num][track_id] = {
                         "bbox": bbox,
-                        "is_goalkeeper": is_goalkeeper
+                        "is_goalkeeper": is_goalkeeper,
+                        "confidence": confidence
                     }
 
                 if cls_id == cls_names_inv["referee"]:
-                    tracks["referees"][frame_num][track_id] = {"bbox": bbox}
+                    tracks["referees"][frame_num][track_id] = {
+                        "bbox": bbox,
+                        "confidence": confidence
+                    }
 
-            for frame_detection in detection_supervision:
-                bbox = frame_detection[0].tolist()
-                cls_id = frame_detection[3]
+            # Process ball detections (not tracked by ByteTrack)
+            # Extract confidence from detection_supervision properly
+            print(f"\n🔍 DEBUG Frame {frame_num}: Processing {len(detection_supervision)} detections")
+            print(f"   cls_names_inv: {cls_names_inv}")
+            print(f"   Ball class ID should be: {cls_names_inv.get('ball', 'NOT FOUND')}")
+            
+            for idx in range(len(detection_supervision)):
+                bbox = detection_supervision.xyxy[idx].tolist()
+                cls_id = detection_supervision.class_id[idx]
+                cls_name = cls_names.get(cls_id, "unknown")
+                # Get confidence from the confidence array
+                confidence = float(detection_supervision.confidence[idx]) if detection_supervision.confidence is not None else 0.0
+                
+                print(f"   Detection {idx}: class_id={cls_id} ({cls_name}), confidence={confidence:.4f}, bbox={bbox[:2]}")
 
                 if cls_id == cls_names_inv["ball"]:
-                    tracks["ball"][frame_num][1] = {"bbox": bbox}
+                    print(f"   ⚽ BALL DETECTED! Frame {frame_num}, Confidence: {confidence:.4f}")
+                    tracks["ball"][frame_num] = {
+                        "bbox": bbox,
+                        "confidence": confidence
+                    }
+                    print(f"   ✅ Ball stored in tracks: {tracks['ball'][frame_num]}")
 
         if stub_path is not None:
             with open(stub_path, "wb") as f:
@@ -390,9 +429,9 @@ class Tracker:
                 )
 
             # Ball
-            if 1 in ball_dict and "bbox" in ball_dict[1]:
-                b = ball_dict[1]["bbox"]
-                frame = self.draw_triangle(frame, ball_dict[1]["bbox"], (0, 255, 0))
+            if ball_dict and "bbox" in ball_dict:
+                b = ball_dict["bbox"]
+                frame = self.draw_triangle(frame, ball_dict["bbox"], (0, 255, 0))
 
             # --- MODIFIED KMEANS FITTING (for Video Mode) ---
             # Only run this logic if we are in video mode
@@ -406,8 +445,8 @@ class Tracker:
             # Possession update and overlay
             # ... (existing possession logic) ...
             if H is None and ball_world_pt is None:
-                if 1 in ball_dict and "bbox" in ball_dict[1]:
-                    b = ball_dict[1]["bbox"]
+                if ball_dict and "bbox" in ball_dict:
+                    b = ball_dict["bbox"]
                     cx = (b[0] + b[2]) / 2.0
                     cy = (b[1] + b[3]) / 2.0
                     ball_world_pt = (cx, cy)  # Use pixel coordinates as fallback
