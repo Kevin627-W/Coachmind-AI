@@ -1,0 +1,11 @@
+<svg width="1280" height="720" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg2" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#071017"/>
+      <stop offset="100%" stop-color="#0A1C23"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#bg2)"/>
+  <rect x="80" y="220" width="1120" height="280" rx="16" ry="16" fill="#0FD8F9" opacity="0.12"/>
+  <text x="640" y="370" text-anchor="middle" fill="#CFE9ED" font-family="Poppins, Arial, sans-serif" font-size="28" font-weight="700">AI-Enhanced Output</text>
+</svg>

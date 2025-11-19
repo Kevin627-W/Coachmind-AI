@@ -1,0 +1,68 @@
+# Environment Variables (SENSITIVE - DO NOT COMMIT!)
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+ENV/
+env/
+*.egg-info/
+dist/
+build/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+instance/
+football_analysis.db
+
+# Output files
+output_video/
+outputs/
+input_video/
+image/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Models (large files - EXCLUDED from Git due to GitHub 100MB limit)
+*.pt
+*.pth
+*.onnx
+# Model files must be downloaded separately (see README.md)
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.bak
+temp/
+
+# Documentation (exclude all .md except README.md)
+*.md
+!README.md
+
+# Notebooks
+*.ipynb
+notebooks/
+
+# Stubs (tracking cache)
+stubs/

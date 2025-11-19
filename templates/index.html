@@ -1,0 +1,2468 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CoachMind — AI Football</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/hero.css') }}"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Poppins", "sans-serif"] },
+            colors: {
+              primary: "hsl(189 100% 50%)",
+              accent: "hsl(189 100% 70%)",
+              bg: "#0b0f12",
+            },
+            keyframes: {
+              "glow-pulse": {
+                "0%, 100%": {
+                  opacity: "1",
+                  filter: "drop-shadow(0 0 20px rgba(0,255,255,0.6))",
+                },
+                "50%": {
+                  opacity: ".8",
+                  filter: "drop-shadow(0 0 30px rgba(0,255,255,0.8))",
+                },
+              },
+              float: {
+                "0%,100%": { transform: "translateY(0px)" },
+                "50%": { transform: "translateY(-20px)" },
+              },
+              "slide-up": {
+                from: { opacity: "0", transform: "translateY(30px)" },
+                to: { opacity: "1", transform: "translateY(0)" },
+              },
+              "scale-in": {
+                from: { opacity: "0", transform: "scale(0.9)" },
+                to: { opacity: "1", transform: "scale(1)" },
+              },
+            },
+            animation: {
+              "glow-pulse": "glow-pulse 2s ease-in-out infinite",
+              float: "float 6s ease-in-out infinite",
+              "slide-up": "slide-up .6s ease-out forwards",
+              "scale-in": "scale-in .4s ease-out forwards",
+            },
+            dropShadow: { neon: "0 10px 40px rgba(0,255,255,0.18)" },
+            boxShadow: {
+              "neon-lg":
+                "0 0 60px rgba(0,255,255,0.08), inset 0 0 30px rgba(0,255,255,0.02)",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      :root {
+        --background: 0 0% 100%;
+        --foreground: 222.2 84% 4.9%;
+        --primary: 189 100% 50%;
+        --primary-foreground: 0 0% 0%;
+        --accent: 189 100% 70%;
+        --muted-foreground: 215.4 16.3% 46.9%;
+        --border: 214.3 31.8% 91.4%;
+        --card: 2 2% 7%;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        font-family: "Poppins", sans-serif;
+        background: radial-gradient(
+            1200px 600px at 10% 10%,
+            rgba(2, 18, 23, 0.65),
+            transparent
+          ),
+          radial-gradient(
+            800px 400px at 90% 90%,
+            rgba(0, 60, 70, 0.35),
+            transparent
+          ),
+          #071017;
+        color: rgb(220 234 237 / 0.95);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      .glass-card {
+        background: linear-gradient(
+          180deg,
+          rgba(9, 12, 14, 0.55),
+          rgba(5, 8, 10, 0.6)
+        );
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        backdrop-filter: blur(6px);
+      }
+      .geo-square {
+        border: 2px solid rgba(6, 210, 245, 0.18);
+        width: 90px;
+        height: 90px;
+        transform: rotate(45deg);
+        box-shadow: 0 20px 80px rgba(4, 120, 140, 0.04);
+      }
+      .text-coachmind {
+        background: linear-gradient(
+          90deg,
+          hsl(var(--primary)),
+          hsl(var(--accent)),
+          hsl(var(--primary))
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 8px 40px rgba(0, 255, 255, 0.12));
+      }
+      .underline-grow {
+        position: relative;
+      }
+      .underline-grow::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        bottom: -8px;
+        height: 6px;
+        width: 100%;
+        background: linear-gradient(
+          90deg,
+          hsl(var(--primary)),
+          hsl(var(--accent))
+        );
+        transform-origin: left;
+        transform: scaleX(0);
+        transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+        opacity: 0.9;
+        filter: blur(8px);
+      }
+      .group:hover .underline-grow::after {
+        transform: scaleX(1);
+      }
+      .scroll-ind {
+        animation: bounce 1.6s infinite;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        background: rgba(6, 210, 245, 0.9);
+        border-radius: 999px;
+        box-shadow: 0 0 18px rgba(6, 210, 245, 0.12);
+      }
+      .dash-upload {
+        border-style: dashed;
+      }
+      @media (min-width: 1024px) {
+        .hero-h1 {
+          font-size: 9.5rem;
+          line-height: 0.85;
+        }
+      }
+
+      /* Enhanced Toggle Animation */
+      .toggle-btn {
+        position: relative;
+        overflow: hidden;
+      }
+      .toggle-btn::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(45deg, rgba(6,210,245,0.1), rgba(6,210,245,0.3));
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+      .toggle-btn:hover::before {
+        opacity: 1;
+      }
+      .toggle-btn.active {
+        box-shadow: 0 0 20px rgba(6,210,245,0.4), inset 0 0 20px rgba(6,210,245,0.1);
+      }
+
+      /* Media Container Animation */
+      .media-transition {
+        transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      /* Play Button Pulse */
+      @keyframes pulse-play {
+        0%, 100% {
+          box-shadow: 0 0 20px rgba(6,210,245,0.4);
+        }
+        50% {
+          box-shadow: 0 0 40px rgba(6,210,245,0.7);
+        }
+      }
+      .play-pulse {
+        animation: pulse-play 2s infinite;
+      }
+    </style>
+  </head>
+  <body class="antialiased">
+    <!-- Navbar -->
+    <nav class="fixed top-0 left-0 right-0 z-[100] bg-gray-900/80 backdrop-blur-md border-b border-cyan-500/30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+          <div class="flex items-center space-x-8">
+            <a href="/" class="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent flex items-center gap-2">
+              <span class="text-3xl">⚽</span>
+              <span>CoachMind AI</span>
+            </a>
+            <div class="hidden md:flex space-x-4">
+              <a href="/" class="px-3 py-2 rounded-md text-sm font-medium bg-cyan-500/30 hover:bg-cyan-500/50 transition">
+                Home
+              </a>
+              <a href="/history" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-cyan-500/20 transition">
+                History
+              </a>
+            </div>
+          </div>
+          <!-- Mobile menu button -->
+          <button id="mobile-menu-btn" class="md:hidden p-2 rounded-md hover:bg-cyan-500/20 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <!-- Mobile menu -->
+      <div id="mobile-menu" class="hidden md:hidden bg-gray-800/95 border-t border-cyan-500/30">
+        <div class="px-2 pt-2 pb-3 space-y-1">
+          <a href="/" class="block px-3 py-2 rounded-md text-base font-medium bg-cyan-500/30">Home</a>
+          <a href="/history" class="block px-3 py-2 rounded-md text-base font-medium hover:bg-cyan-500/20">History</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Add top padding to account for fixed navbar -->
+    <div class="h-16"></div>
+
+    <header class="hero-container">
+      <!-- Background effects -->
+      <div
+        class="absolute -left-40 -top-20 w-[700px] h-[700px] rounded-full opacity-40 filter blur-3xl z-0"
+        style="
+          background: radial-gradient(
+              circle at 30% 30%,
+              rgba(6, 210, 245, 0.08),
+              transparent 20%
+            ),
+            radial-gradient(
+              circle at 70% 70%,
+              rgba(189, 255, 240, 0.04),
+              transparent 30%
+            );
+        "
+        aria-hidden
+      ></div>
+      <div
+        class="absolute right-0 bottom-0 w-[600px] h-[600px] rounded-full opacity-30 filter blur-2xl z-0"
+        style="
+          background: radial-gradient(
+            circle at 60% 40%,
+            rgba(0, 200, 210, 0.06),
+            transparent 30%
+          );
+          animation: float-hero 6s ease-in-out infinite;
+        "
+        aria-hidden
+      ></div>
+
+      <!-- Geometric corner squares -->
+      <div class="geo-square geo-square-tl"></div>
+      <div class="geo-square geo-square-tr"></div>
+      <div class="geo-square geo-square-bl"></div>
+      <div class="geo-square geo-square-br"></div>
+
+      <div class="relative z-30 w-full max-w-full">
+        <div class="hero-card">
+          <div class="hero-panel">
+            <div class="hero-base"></div>
+            <div class="hero-spotlight"></div>
+
+            <div class="hero-image-wrapper">
+              <img
+                src="{{ url_for('static', filename='images/hero-player.png') }}"
+                alt="CoachMind AI"
+                class="hero-player"
+                data-fallback="{{ url_for('static', filename='images/hero_placeholder.svg') }}"
+                onerror="this.onerror=null;this.src=this.dataset.fallback;"
+              />
+            </div>
+
+            <div class="hero-title animated">
+              <h1 class="hero-heading">COACHMIND</h1>
+            </div>
+
+            <div class="hero-vignette"></div>
+          </div>
+
+          <div
+            class="hero-buttons animated"
+            style="
+              position: absolute;
+              bottom: 100px;
+              left: 50%;
+              transform: translateX(-40%);
+              display: flex;
+              gap: 20px;
+              z-index: 40;
+            "
+          >
+            <a href="#upload" class="btn-primary smooth-scroll">Try It Now</a>
+            <a href="#category" class="btn-secondary smooth-scroll"
+              >Learn More</a
+            >
+          </div>
+
+          <div
+            class="scroll-indicator animated"
+            style="
+              position: absolute;
+              bottom: 40px;
+              left: 50%;
+              transform: translateX(-50%);
+              z-index: 40;
+            "
+          >
+            <div class="scroll-wheel">
+              <div class="scroll-dot"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="py-24 px-6" id="category">
+      <div class="max-w-7xl mx-auto grid lg:grid-cols-2 gap-16 items-center">
+        <div class="w-full">
+          <!-- Toggle Buttons -->
+          <div class="flex justify-center gap-4 mb-6">
+            <button
+              id="btn-show-image"
+              class="toggle-btn active px-8 py-3 rounded-xl font-bold text-base transition-all duration-300 flex items-center gap-2 bg-[rgba(6,210,245,0.2)] text-[#00d4ff] border-2 border-[#00d4ff] transform hover:scale-105"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="transition-transform duration-300">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+              Image Result
+            </button>
+            <button
+              id="btn-show-video"
+              class="toggle-btn px-8 py-3 rounded-xl font-bold text-base transition-all duration-300 flex items-center gap-2 bg-transparent text-gray-400 border-2 border-transparent hover:border-[rgba(6,210,245,0.3)] transform hover:scale-105"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="transition-transform duration-300">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              Video Result
+            </button>
+          </div>
+
+          <!-- Media Container -->
+          <div
+            class="aspect-video rounded-2xl border-2 border-[rgba(6,210,245,0.12)] overflow-hidden relative group"
+          >
+            <div
+              class="absolute inset-0 bg-gradient-to-tr from-[rgba(6,210,245,0.06)] to-[rgba(6,210,245,0.04)]"
+            ></div>
+            
+            <!-- Image Display -->
+            <div id="demo-image-container" class="absolute inset-0 media-transition">
+              <img
+                id="demo-image"
+                src=""
+                alt="AI Analysis Result - Image"
+                class="object-cover w-full h-full opacity-0 transition-opacity duration-500"
+              />
+              <div id="image-placeholder" class="absolute inset-0 flex items-center justify-center bg-[rgba(7,16,23,0.95)] transition-opacity duration-300">
+                <div class="text-center transform hover:scale-105 transition-transform duration-300">
+                  <div class="relative inline-block mb-4">
+                    <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="1.5" class="opacity-40 animate-pulse">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                      <circle cx="8.5" cy="8.5" r="1.5"/>
+                      <polyline points="21 15 16 10 5 21"/>
+                    </svg>
+                    <div class="absolute inset-0 bg-gradient-to-br from-[rgba(6,210,245,0.2)] to-transparent rounded-lg blur-xl"></div>
+                  </div>
+                  <p class="text-gray-400 text-base font-medium mb-2">Image Analysis Results</p>
+                  <p class="text-gray-500 text-sm max-w-xs mx-auto">Upload and analyze an image to see results here</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Video Display -->
+            <div id="demo-video-container" class="absolute inset-0 media-transition opacity-0 pointer-events-none">
+              <video
+                id="demo-video"
+                src=""
+                class="object-cover w-full h-full"
+                loop
+                muted
+              ></video>
+              <div class="absolute inset-0 flex items-center justify-center z-10">
+                <button
+                  id="play-demo-video"
+                  class="w-20 h-20 rounded-full bg-[rgba(6,210,245,0.92)] grid place-items-center text-black text-2xl shadow-neon-lg transform transition-all hover:scale-110 play-pulse"
+                  style="opacity: 0; transition: opacity 0.3s ease;"
+                >
+                  ▶
+                </button>
+              </div>
+              <div id="video-placeholder" class="absolute inset-0 flex items-center justify-center bg-[rgba(7,16,23,0.95)] transition-opacity duration-300">
+                <div class="text-center transform hover:scale-105 transition-transform duration-300">
+                  <div class="relative inline-block mb-4">
+                    <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="1.5" class="opacity-40 animate-pulse">
+                      <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    <div class="absolute inset-0 bg-gradient-to-br from-[rgba(6,210,245,0.2)] to-transparent rounded-lg blur-xl"></div>
+                  </div>
+                  <p class="text-gray-400 text-base font-medium mb-2">Video Analysis Results</p>
+                  <p class="text-gray-500 text-sm max-w-xs mx-auto">Upload and analyze a video to see results here</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="flex flex-col items-center text-center lg:items-end lg:text-right"
+        >
+          <p class="text-gray-400 text-base mb-8 tracking-wide" style="font-size: 1.5em">
+            AI-driven insights to
+          </p>
+          <div class="space-y-2">
+            <h2
+              class="text-6xl md:text-7xl lg:text-8xl font-black text-[hsl(189_100%_50%)] leading-none tracking-tight"
+            >
+              ANALYZE
+            </h2>
+            <h2
+              class="text-6xl md:text-7xl lg:text-8xl font-black text-[hsl(189_100%_50%)] leading-none tracking-tight"
+            >
+              PREDICT
+            </h2>
+            <h2
+              class="text-6xl md:text-7xl lg:text-8xl font-black text-[hsl(189_100%_50%)] leading-none tracking-tight"
+            >
+              EVOLVE
+            </h2>
+          </div>
+          <p class="mt-8 text-base text-gray-400 tracking-wide" style="font-size: 1.5em">the game.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="py-20 px-6 bg-[rgba(0,0,0,0.2)]">
+      <div class="max-w-7xl mx-auto">
+        <h3
+          class="text-5xl md:text-6xl font-extrabold tracking-tight text-center mb-4 animate-slide-up"
+          style="color: #00d4ff"
+        >
+          AI-Powered Features
+        </h3>
+        <p
+          class="text-sm text-gray-400 mb-16 text-center max-w-3xl mx-auto animate-slide-up"
+          style="animation-delay: 0.1s"
+        >
+          Advanced computer vision and machine learning technologies working
+          together to deliver unparalleled insights
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+          <article
+            class="feature-card-enhanced group rounded-2xl border border-[rgba(255,255,255,0.1)] bg-gradient-to-br from-[rgba(15,25,35,0.5)] to-[rgba(7,16,23,0.5)] p-8 hover:border-[#00d4ff] transition-all duration-500 animate-scale-in backdrop-blur-sm relative overflow-hidden"
+            style="animation-delay: 0.1s"
+          >
+            <div
+              class="feature-corner-blur absolute top-[-60px] right-[-60px] w-[150px] h-[150px] bg-[radial-gradient(circle,rgba(0,212,255,0.6),transparent_70%)] blur-[40px] opacity-0 group-hover:opacity-100 group-hover:scale-125 transition-all duration-500 pointer-events-none"
+            ></div>
+            <div class="flex items-start gap-5 relative z-10">
+              <div
+                class="feature-icon-wrapper w-16 h-16 rounded-xl bg-[rgba(6,210,245,0.15)] grid place-items-center flex-shrink-0 transition-all duration-300 group-hover:scale-125 group-hover:rotate-12 group-hover:shadow-[0_0_30px_rgba(0,212,255,0.6)]"
+              >
+                <svg
+                  class="group-hover:animate-pulse"
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#00d4ff"
+                  stroke-width="2"
+                >
+                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                </svg>
+              </div>
+              <div>
+                <h4
+                  class="text-xl font-bold text-white mb-3 transition-colors duration-300 group-hover:text-[#00d4ff]"
+                >
+                  Speed Monitoring (Velocity)
+                </h4>
+                <p
+                  class="text-gray-300 leading-relaxed text-sm transition-colors duration-300 group-hover:text-gray-100"
+                >
+                  Displays real-time player speed in km/h to visualize movement
+                  and intensity throughout the match.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article
+            class="feature-card-enhanced group rounded-2xl border border-[rgba(255,255,255,0.1)] bg-gradient-to-br from-[rgba(15,25,35,0.5)] to-[rgba(7,16,23,0.5)] p-8 hover:border-[#00d4ff] transition-all duration-500 animate-scale-in backdrop-blur-sm relative overflow-hidden"
+            style="animation-delay: 0.2s"
+          >
+            <div
+              class="feature-corner-blur absolute top-[-60px] right-[-60px] w-[150px] h-[150px] bg-[radial-gradient(circle,rgba(0,212,255,0.6),transparent_70%)] blur-[40px] opacity-0 group-hover:opacity-100 group-hover:scale-125 transition-all duration-500 pointer-events-none"
+            ></div>
+            <div class="flex items-start gap-5 relative z-10">
+              <div
+                class="feature-icon-wrapper w-16 h-16 rounded-xl bg-[rgba(6,210,245,0.15)] grid place-items-center flex-shrink-0 transition-all duration-300 group-hover:scale-125 group-hover:rotate-12 group-hover:shadow-[0_0_30px_rgba(0,212,255,0.6)]"
+              >
+                <svg
+                  class="group-hover:animate-pulse"
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#00d4ff"
+                  stroke-width="2"
+                >
+                  <path
+                    d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h4
+                  class="text-xl font-bold text-white mb-3 transition-colors duration-300 group-hover:text-[#00d4ff]"
+                >
+                  Distance Covered
+                </h4>
+                <p
+                  class="text-gray-300 leading-relaxed text-sm transition-colors duration-300 group-hover:text-gray-100"
+                >
+                  Shows how far each player has moved over recent seconds (in
+                  meters), useful for evaluating endurance and performance.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article
+            class="feature-card-enhanced group rounded-2xl border border-[rgba(255,255,255,0.1)] bg-gradient-to-br from-[rgba(15,25,35,0.5)] to-[rgba(7,16,23,0.5)] p-8 hover:border-[#00d4ff] transition-all duration-500 animate-scale-in backdrop-blur-sm relative overflow-hidden"
+            style="animation-delay: 0.3s"
+          >
+            <div
+              class="feature-corner-blur absolute top-[-60px] right-[-60px] w-[150px] h-[150px] bg-[radial-gradient(circle,rgba(0,212,255,0.6),transparent_70%)] blur-[40px] opacity-0 group-hover:opacity-100 group-hover:scale-125 transition-all duration-500 pointer-events-none"
+            ></div>
+            <div class="flex items-start gap-5 relative z-10">
+              <div
+                class="feature-icon-wrapper w-16 h-16 rounded-xl bg-[rgba(6,210,245,0.15)] grid place-items-center flex-shrink-0 transition-all duration-300 group-hover:scale-125 group-hover:rotate-12 group-hover:shadow-[0_0_30px_rgba(0,212,255,0.6)]"
+              >
+                <svg
+                  class="group-hover:animate-pulse"
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#00d4ff"
+                  stroke-width="2"
+                >
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
+              <div>
+                <h4
+                  class="text-xl font-bold text-white mb-3 transition-colors duration-300 group-hover:text-[#00d4ff]"
+                >
+                  Player ID Recognition
+                </h4>
+                <p
+                  class="text-gray-300 leading-relaxed text-sm transition-colors duration-300 group-hover:text-gray-100"
+                >
+                  Automatically identifies players and assigns them with tracker id using computer vision
+                  and links them to player profiles.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article
+            class="feature-card-enhanced group rounded-2xl border border-[rgba(255,255,255,0.1)] bg-gradient-to-br from-[rgba(15,25,35,0.5)] to-[rgba(7,16,23,0.5)] p-8 hover:border-[#00d4ff] transition-all duration-500 animate-scale-in backdrop-blur-sm relative overflow-hidden"
+            style="animation-delay: 0.4s"
+          >
+            <div
+              class="feature-corner-blur absolute top-[-60px] right-[-60px] w-[150px] h-[150px] bg-[radial-gradient(circle,rgba(0,212,255,0.6),transparent_70%)] blur-[40px] opacity-0 group-hover:opacity-100 group-hover:scale-125 transition-all duration-500 pointer-events-none"
+            ></div>
+            <div class="flex items-start gap-5 relative z-10">
+              <div
+                class="feature-icon-wrapper w-16 h-16 rounded-xl bg-[rgba(6,210,245,0.15)] grid place-items-center flex-shrink-0 transition-all duration-300 group-hover:scale-125 group-hover:rotate-12 group-hover:shadow-[0_0_30px_rgba(0,212,255,0.6)]"
+              >
+                <svg
+                  class="group-hover:animate-pulse"
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#00d4ff"
+                  stroke-width="2"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+              </div>
+              <div>
+                <h4
+                  class="text-xl font-bold text-white mb-3 transition-colors duration-300 group-hover:text-[#00d4ff]"
+                >
+                  Real-Time Tracking
+                </h4>
+                <p
+                  class="text-gray-300 leading-relaxed text-sm transition-colors duration-300 group-hover:text-gray-100"
+                >
+                  Track multiple players simultaneously with advanced AI
+                  algorithms for comprehensive match analysis.
+                </p>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+      <!-- UPLOAD SECTION -->
+    <section id="upload" class="py-20 px-6">
+      <div class="max-w-7xl mx-auto">
+        <h3
+          class="text-5xl md:text-6xl font-extrabold tracking-tight text-center mb-2"
+          style="color: #00d4ff"
+        >
+          Upload & Analyze
+        </h3>
+        <p class="text-sm text-gray-400 mb-16 text-center max-w-3xl mx-auto">
+          Upload your match footage or use live camera to let AI analyze every detail in real-time
+        </p>
+
+        <div
+          class="rounded-2xl border border-[rgba(255,255,255,0.08)] bg-[rgba(7,16,23,0.4)] p-8 md:p-12 mb-12"
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+            <!-- Left: Upload/Camera Section -->
+            <div>
+              <form id="upload-form" action="/upload" method="POST" enctype="multipart/form-data">
+              <div class="mb-6">
+  <label class="block text-sm font-semibold text-white mb-3">
+    Select Input Type
+  </label>
+  <div class="relative">
+    <select
+      id="input-type"
+      class="w-full px-4 py-3.5 rounded-lg bg-[#00d4ff] text-black font-semibold focus:outline-none focus:ring-2 focus:ring-[#00d4ff] focus:shadow-[0_0_20px_rgba(0,212,255,0.4)] transition-all duration-300 appearance-none cursor-pointer hover:shadow-[0_0_25px_rgba(0,212,255,0.5)]"
+    >
+      <option value="" disabled selected class="bg-white text-gray-600">Select Input Type</option>
+      <option value="media" class="bg-white text-black">📁 Media Upload (Image/Video)</option>
+      <option value="camera" class="bg-white text-black">📹 Live Camera Analysis</option>
+    </select>
+    <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-black">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </div>
+  </div>
+</div>
+
+                <!-- Media Upload Section -->
+                <div id="media-upload-section">
+                  <input
+                    id="file-input"
+                    name="file"
+                    type="file"
+                    accept="video/mp4,video/x-msvideo,video/quicktime,video/x-matroska,image/jpeg,image/png,image/jpg,.mp4,.avi,.mov,.mkv,.jpg,.jpeg,.png"
+                    class="hidden"
+                  />
+                  <label
+                    for="file-input"
+                    id="dropzone"
+                    class="block rounded-xl border-2 border-dashed border-[rgba(6,210,245,0.4)] bg-transparent hover:bg-[rgba(6,210,245,0.05)] transition-all duration-300 p-12 cursor-pointer"
+                  >
+                    <div class="text-center">
+                      <div
+                        class="mx-auto w-20 h-20 rounded-xl grid place-items-center bg-[rgba(6,210,245,0.15)] text-[#00d4ff] mb-6"
+                      >
+                        <svg
+                          width="40"
+                          height="40"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                        >
+                          <path
+                            d="M12 4v12m0-12l-4 4m4-4l4 4"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                          />
+                          <path
+                            d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                          />
+                        </svg>
+                      </div>
+                      <h4 class="text-xl font-bold text-white mb-2">
+                        Upload Match Media
+                      </h4>
+                      <p class="text-sm text-gray-400 mb-1">
+  Drop your image or video file here or click to browse
+</p>
+
+                    </div>
+                  </label>
+
+                  <!-- File Preview -->
+                  <div id="file-preview" class="mt-4 hidden">
+                    <div
+                      class="flex items-center gap-3 p-3 rounded-lg bg-[rgba(6,210,245,0.1)] border border-[rgba(6,210,245,0.3)]"
+                    >
+                      <svg
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#00d4ff"
+                        stroke-width="2"
+                      >
+                        <path
+                          d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"
+                        />
+                        <polyline points="13 2 13 9 20 9" />
+                      </svg>
+                      <div class="flex-1">
+                        <p
+                          class="text-sm font-semibold text-white"
+                          id="file-name"
+                        ></p>
+                        <p class="text-xs text-gray-400" id="file-size"></p>
+                      </div>
+                      <button
+                        type="button"
+                        id="remove-file"
+                        class="text-gray-400 hover:text-red-400 transition-colors"
+                      >
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Camera Section -->
+                <div id="camera-section" class="hidden">
+                  <div
+                    class="rounded-xl border-2 border-[rgba(6,210,245,0.4)] bg-[rgba(6,210,245,0.05)] p-8"
+                  >
+                    <div class="text-center mb-6">
+                      <div
+                        class="mx-auto w-20 h-20 rounded-xl grid place-items-center bg-[rgba(6,210,245,0.15)] text-[#00d4ff] mb-4"
+                      >
+                        <svg
+                          width="40"
+                          height="40"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <path
+                            d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"
+                          />
+                          <circle cx="12" cy="13" r="4" />
+                        </svg>
+                      </div>
+                      <h4 class="text-xl font-bold text-white mb-2">
+                        Camera Ready
+                      </h4>
+                      <div id="camera-status" class="flex items-center justify-center gap-2">
+                        <div class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+                        <p class="text-sm text-gray-300">
+                          Camera is active and ready to analyze
+                        </p>
+                      </div>
+                    </div>
+
+                    <!-- Camera Preview -->
+                    <div class="relative rounded-lg overflow-hidden bg-black aspect-video">
+                      <video
+                        id="camera-preview"
+                        autoplay
+                        playsinline
+                        class="w-full h-full object-cover"
+                      ></video>
+                      <div
+                        id="camera-placeholder"
+                        class="absolute inset-0 flex items-center justify-center bg-[rgba(0,0,0,0.8)]"
+                      >
+                        <p class="text-gray-400">Camera preview will appear here</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-6 space-y-3">
+                  <button
+                    type="submit"
+                    id="analyze-btn"
+                    class="w-full px-8 py-3.5 rounded-lg text-base font-bold transform transition-all hover:scale-[1.02] shadow-[0_0_30px_rgba(0,255,255,0.25)] bg-[#00d4ff] text-black hover:shadow-[0_0_40px_rgba(0,255,255,0.4)] disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled
+                  >
+                    <span id="btn-text">Analyze Media</span>
+                  </button>
+                  
+                  <!-- Turn Off/On Camera Button (Only for Camera Mode) -->
+                  <button
+                    type="button"
+                    id="toggle-camera-btn"
+                    class="hidden w-full px-8 py-3.5 rounded-lg text-base font-bold transform transition-all hover:scale-[1.02] border-2 border-[#00d4ff] text-[#00d4ff] hover:bg-[rgba(0,212,255,0.1)]"
+                  >
+                    <span id="toggle-camera-text">Turn Off Camera</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Right: How It Works -->
+            <div>
+              <h5
+                class="text-xl font-bold mb-6 flex items-center gap-3 text-white"
+              >
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="#00d4ff"
+                  stroke-width="2"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                  <circle cx="12" cy="17" r="0.5" fill="#00d4ff" />
+                </svg>
+                How It Works
+              </h5>
+              <ol class="space-y-5 mb-8" id="how-it-works-list">
+                <li class="flex items-start gap-4">
+                  <span
+                    class="w-10 h-10 rounded-full bg-[rgba(6,210,245,0.2)] text-[#00d4ff] grid place-items-center font-bold text-lg flex-shrink-0 border border-[rgba(6,210,245,0.3)]"
+                    >1</span
+                  >
+                  <div>
+                    <h6 class="font-bold text-white mb-1">Upload Your Media</h6>
+                    <p class="text-sm text-gray-400">
+                      Select one image or video file from your device
+                    </p>
+                  </div>
+                </li>
+                <li class="flex items-start gap-4">
+                  <span
+                    class="w-10 h-10 rounded-full bg-[rgba(6,210,245,0.2)] text-[#00d4ff] grid place-items-center font-bold text-lg flex-shrink-0 border border-[rgba(6,210,245,0.3)]"
+                    >2</span
+                  >
+                  <div>
+                    <h6 class="font-bold text-white mb-1">AI Processing</h6>
+                    <p class="text-sm text-gray-400">
+                      Our AI analyzes player movements and actions
+                    </p>
+                  </div>
+                </li>
+                <li class="flex items-start gap-4">
+                  <span
+                    class="w-10 h-10 rounded-full bg-[rgba(6,210,245,0.2)] text-[#00d4ff] grid place-items-center font-bold text-lg flex-shrink-0 border border-[rgba(6,210,245,0.3)]"
+                    >3</span
+                  >
+                  <div>
+                    <h6 class="font-bold text-white mb-1">View Results</h6>
+                    <p class="text-sm text-gray-400">
+                      See side-by-side comparison with AI overlays
+                    </p>
+                  </div>
+                </li>
+              </ol>
+              <div
+                class="rounded-lg border border-[rgba(6,210,245,0.3)] bg-[rgba(6,210,245,0.08)] p-5"
+              >
+                <div class="flex items-start gap-3">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#00d4ff"
+                    stroke-width="2"
+                    class="flex-shrink-0 mt-0.5"
+                  >
+                    <path
+                      d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
+                    />
+                  </svg>
+                  <div>
+                    <h6 class="font-bold text-[#00d4ff] mb-1">Pro Tip</h6>
+                    <p class="text-sm text-gray-300" id="pro-tip-text">
+                      For best results, upload videos with clear player
+                      visibility and minimal camera shake
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Video/Image Comparison Results -->
+        <div id="comparison-results" class="hidden">
+          <h4 class="text-3xl font-bold text-white mb-6 text-center">
+            Analysis Results
+          </h4>
+          <div id="results-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Original Media -->
+            <div>
+              <div class="mb-3 flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-white"></div>
+                <span class="text-sm font-semibold text-white">Original</span>
+              </div>
+              <div
+                id="original-container"
+                class="relative rounded-xl bg-black/80 overflow-hidden ring-2 ring-white/10"
+              >
+                <video
+                  id="original-video"
+                  controls
+                  class="w-full h-full object-cover hidden"
+                ></video>
+                <img
+                  id="original-image"
+                  class="w-full h-full object-cover hidden"
+                  alt="Original"
+                />
+              </div>
+            </div>
+
+            <!-- Analyzed Media -->
+            <div>
+              <div class="mb-3 flex items-center gap-2">
+                <div class="w-3 h-3 rounded-full bg-[#00d4ff] shadow-[0_0_10px_rgba(0,212,255,0.6)]"></div>
+                <span class="text-sm font-semibold text-[#00d4ff]">AI-Enhanced</span>
+              </div>
+              <div
+                class="relative rounded-xl bg-black/80 overflow-hidden ring-2 ring-[#00d4ff]/40"
+              >
+                <video
+                  id="analyzed-video"
+                  controls
+                  class="w-full h-full object-cover hidden"
+                ></video>
+                <img
+                  id="analyzed-image"
+                  class="w-full h-full object-cover hidden"
+                  alt="AI Analyzed"
+                />
+              </div>
+            </div>
+              <div
+                class="absolute bottom-4 left-4 px-4 py-2 rounded-lg bg-[#00d4ff]/20 backdrop-blur-sm border border-[#00d4ff]/40"
+              >
+                <span class="text-sm font-semibold text-[#00d4ff]"
+                  >AI-Enhanced</span
+                >
+              </div>
+            </div>
+          </div>
+
+          <!-- AI Insights Section (Only for images) - REDESIGNED -->
+          <div id="llm-insights-section" class="mt-8 hidden">
+            <div class="ai-insights-card bg-gradient-to-br from-gray-900/90 to-gray-800/90 backdrop-blur-sm rounded-2xl border border-cyan-500/30 shadow-2xl overflow-hidden" style="box-shadow: 0 0 30px rgba(6, 210, 245, 0.15);">
+              
+              <!-- Header with Icon -->
+              <div class="ai-header bg-gradient-to-r from-cyan-500/10 to-blue-500/10 px-6 py-4 border-b border-cyan-500/20">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div class="bg-cyan-500/20 p-2 rounded-lg">
+                      <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                        AI Tactical Insights
+                        <span class="text-xs px-2 py-1 bg-cyan-500/20 text-cyan-300 rounded-full border border-cyan-400/30">
+                          Gemini 2.5
+                        </span>
+                      </h3>
+                      <p class="text-sm text-gray-400">Powered by Google AI</p>
+                    </div>
+                  </div>
+                  
+                  <!-- Get Insights Button -->
+                  <button
+                    id="get-insights-btn"
+                    class="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white rounded-lg transition shadow-lg shadow-cyan-500/20 text-sm font-semibold"
+                  >
+                    Get AI Analysis
+                  </button>
+                </div>
+              </div>
+              
+              <!-- Content Area -->
+              <div class="ai-content px-6 py-4">
+                <!-- Loading State -->
+                <div id="insights-loading" class="hidden text-center py-8">
+                  <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-cyan-500/30 border-t-cyan-400 mb-4"></div>
+                  <p class="text-gray-400">Analyzing tactics with AI...</p>
+                  <p class="text-sm text-gray-500 mt-2">This takes ~3-5 seconds</p>
+                </div>
+                
+                <!-- Insights Text (Expandable) -->
+                <div id="insights-content" class="hidden">
+                  <div class="relative">
+                    <div id="insights-text-wrapper" class="max-h-48 overflow-hidden transition-all duration-300">
+                      <div class="bg-gradient-to-br from-gray-900/80 to-gray-800/50 rounded-xl p-6 border border-cyan-500/20">
+                        <div id="insights-text" class="text-gray-200 leading-relaxed space-y-4" style="font-size: 15px; line-height: 1.8;"></div>
+                      </div>
+                    </div>
+                    
+                    <!-- Gradient Fade Overlay -->
+                    <div id="fade-overlay" class="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-gray-800 via-gray-800/80 to-transparent pointer-events-none"></div>
+                  </div>
+                  
+                  <!-- View More/Less Button -->
+                  <div class="text-center mt-4">
+                    <button
+                      id="toggle-insights-btn"
+                      class="px-4 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 rounded-lg transition border border-cyan-400/30 text-sm font-medium inline-flex items-center gap-2"
+                    >
+                      <span id="toggle-text">View More</span>
+                      <svg id="toggle-icon" class="w-4 h-4 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                      </svg>
+                    </button>
+                  </div>
+                  
+                  <!-- Metadata Footer -->
+                  <div class="mt-4 pt-3 border-t border-cyan-500/10 flex items-center justify-between text-xs text-gray-500">
+                    <div class="flex items-center gap-2">
+                      <span class="inline-flex items-center gap-1">
+                        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        <span id="insights-backend" class="text-cyan-400"></span>
+                      </span>
+                    </div>
+                    <span id="insights-time" class="text-gray-400"></span>
+                  </div>
+                </div>
+                
+                <!-- Error State -->
+                <div id="insights-error" class="hidden">
+                  <div class="bg-red-900/20 rounded-lg p-4 border border-red-500/30">
+                    <div class="flex items-start gap-3">
+                      <svg class="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                      </svg>
+                      <div class="flex-1">
+                        <p class="text-red-400 text-sm font-medium mb-1">Analysis Failed</p>
+                        <p class="text-red-300/80 text-xs" id="insights-error-text"></p>
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    id="retry-insights-btn"
+                    class="mt-3 w-full px-4 py-2 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 rounded-lg transition border border-cyan-400/30 text-sm font-medium"
+                  >
+                    🔄 Retry Analysis
+                  </button>
+                </div>
+              </div>
+              
+            </div>
+          </div>
+          
+          <style>
+            .ai-insights-card:hover {
+              box-shadow: 0 0 40px rgba(6, 210, 245, 0.25) !important;
+            }
+            
+            #insights-text-wrapper.expanded {
+              max-height: 1000px !important;
+            }
+            
+            #fade-overlay.hidden {
+              display: none;
+            }
+          </style>
+
+          <div class="mt-6 text-center">
+            <button
+              id="reset-btn"
+              class="px-6 py-2.5 rounded-lg bg-[rgba(6,210,245,0.15)] border border-[rgba(6,210,245,0.3)] text-white hover:bg-[rgba(6,210,245,0.25)] transition-all"
+            >
+              <span id="reset-btn-text">Upload New File</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading Overlay -->
+    <div
+      id="loading-overlay"
+      class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50"
+    >
+      <div
+        class="bg-[rgba(7,16,23,0.9)] border border-[rgba(6,210,245,0.3)] rounded-2xl p-8 max-w-md mx-4 text-center"
+      >
+        <div
+          class="w-20 h-20 mx-auto mb-6 rounded-full border-4 border-[rgba(6,210,245,0.3)] border-t-[#00d4ff] animate-spin"
+        ></div>
+        <h3 class="text-2xl font-bold text-white mb-2">Processing...</h3>
+        <p class="text-gray-400 text-sm">
+          AI is analyzing your footage. This may take a few moments.
+        </p>
+        <div
+          class="mt-6 w-full bg-[rgba(6,210,245,0.1)] rounded-full h-2 overflow-hidden"
+        >
+          <div
+            class="h-full bg-[#00d4ff] rounded-full animate-pulse"
+            style="width: 60%"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification Modal -->
+    <div
+      id="notification-modal"
+      class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center z-50"
+    >
+      <div
+        class="bg-[rgba(7,16,23,0.95)] border-2 rounded-2xl p-8 max-w-md mx-4 text-center transform scale-95 transition-all"
+        id="modal-content"
+      >
+        <div
+          id="modal-icon"
+          class="w-16 h-16 mx-auto mb-4 rounded-full grid place-items-center"
+        ></div>
+        <h3 id="modal-title" class="text-2xl font-bold mb-2"></h3>
+        <p id="modal-message" class="text-gray-400 mb-6"></p>
+        <button
+          id="modal-close"
+          class="px-6 py-2.5 rounded-lg bg-[#00d4ff] text-black font-semibold hover:shadow-[0_0_20px_rgba(0,212,255,0.4)] transition-all"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+
+    <script>
+      // Elements
+      const form = document.getElementById("upload-form");
+      const inputType = document.getElementById("input-type");
+      const mediaUploadSection = document.getElementById("media-upload-section");
+      const cameraSection = document.getElementById("camera-section");
+      const dz = document.getElementById("dropzone");
+      const fi = document.getElementById("file-input");
+      const filePreview = document.getElementById("file-preview");
+      const fileName = document.getElementById("file-name");
+      const fileSize = document.getElementById("file-size");
+      const removeFileBtn = document.getElementById("remove-file");
+      const analyzeBtn = document.getElementById("analyze-btn");
+      const btnText = document.getElementById("btn-text");
+      const loadingOverlay = document.getElementById("loading-overlay");
+      const notificationModal = document.getElementById("notification-modal");
+      const comparisonResults = document.getElementById("comparison-results");
+      const resultsContainer = document.getElementById("results-container");
+      const originalContainer = document.getElementById("original-container");
+      const resetBtn = document.getElementById("reset-btn");
+      const resetBtnText = document.getElementById("reset-btn-text");
+      const cameraPreview = document.getElementById("camera-preview");
+      const cameraPlaceholder = document.getElementById("camera-placeholder");
+      const howItWorksList = document.getElementById("how-it-works-list");
+      const proTipText = document.getElementById("pro-tip-text");
+      const toggleCameraBtn = document.getElementById("toggle-camera-btn");
+      const toggleCameraText = document.getElementById("toggle-camera-text");
+
+      let currentFile = null;
+      let cameraStream = null;
+      let currentMode = "media";
+      let isCameraOn = false;
+      let isAnalyzing = false;
+      const captureCanvas = document.createElement("canvas");
+      const captureCtx = captureCanvas.getContext("2d");
+      let isLiveStreaming = false;
+      let liveStreamTimeoutId = null;
+      let isSendingLiveFrame = false;
+      let lastLiveFrameUrl = null;
+      const LIVE_STREAM_INTERVAL_MS = 700;
+      const LIVE_STREAM_MAX_WIDTH = 640;
+      const LIVE_STREAM_MAX_HEIGHT = 360;
+
+      // Notification functions
+      function showNotification(type, title, message) {
+        const modalContent = document.getElementById("modal-content");
+        const modalIcon = document.getElementById("modal-icon");
+        const modalTitle = document.getElementById("modal-title");
+        const modalMessage = document.getElementById("modal-message");
+
+        if (type === "success") {
+          modalContent.style.borderColor = "rgba(34, 197, 94, 0.5)";
+          modalIcon.className =
+            "w-16 h-16 mx-auto mb-4 rounded-full grid place-items-center bg-green-500/20";
+          modalIcon.innerHTML =
+            '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgb(34, 197, 94)" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>';
+          modalTitle.className = "text-2xl font-bold mb-2 text-green-400";
+        } else if (type === "warning") {
+          modalContent.style.borderColor = "rgba(234, 179, 8, 0.5)";
+          modalIcon.className =
+            "w-16 h-16 mx-auto mb-4 rounded-full grid place-items-center bg-yellow-500/20";
+          modalIcon.innerHTML =
+            '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgb(234, 179, 8)" stroke-width="3"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+          modalTitle.className = "text-2xl font-bold mb-2 text-yellow-400";
+        } else {
+          modalContent.style.borderColor = "rgba(239, 68, 68, 0.5)";
+          modalIcon.className =
+            "w-16 h-16 mx-auto mb-4 rounded-full grid place-items-center bg-red-500/20";
+          modalIcon.innerHTML =
+            '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="rgb(239, 68, 68)" stroke-width="3"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+          modalTitle.className = "text-2xl font-bold mb-2 text-red-400";
+        }
+
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        notificationModal.classList.remove("hidden");
+        notificationModal.classList.add("flex");
+        setTimeout(() => {
+          modalContent.style.transform = "scale(1)";
+        }, 10);
+      }
+
+      document.getElementById("modal-close").addEventListener("click", () => {
+        const modalContent = document.getElementById("modal-content");
+        modalContent.style.transform = "scale(0.95)";
+        setTimeout(() => {
+          notificationModal.classList.add("hidden");
+          notificationModal.classList.remove("flex");
+        }, 200);
+      });
+
+      // Smooth Scroll for Try It Now and Learn More buttons
+document.querySelectorAll('.smooth-scroll').forEach(button => {
+  button.addEventListener('click', function(e) {
+    e.preventDefault(); // Mencegah default jump
+    const targetId = this.getAttribute('href'); // Ambil target ID (#upload atau #category)
+    const targetSection = document.querySelector(targetId);
+    
+    if (targetSection) {
+      targetSection.scrollIntoView({
+        behavior: 'smooth', // Animasi smooth
+        block: 'start' // Scroll ke awal section
+      });
+    }
+  });
+});
+
+      function showLoading() {
+        loadingOverlay.classList.remove("hidden");
+        loadingOverlay.classList.add("flex");
+      }
+
+      function hideLoading() {
+        loadingOverlay.classList.add("hidden");
+        loadingOverlay.classList.remove("flex");
+      }
+
+      // Switch between Media and Camera modes
+      inputType.addEventListener("change", async (e) => {
+        currentMode = e.target.value;
+        
+        if (!currentMode) return;
+
+        if (currentMode === "media") {
+          // Switch to Media mode
+          stopLiveStreaming({ clearFrame: true });
+          mediaUploadSection.classList.remove("hidden");
+          cameraSection.classList.add("hidden");
+          toggleCameraBtn.classList.add("hidden");
+          btnText.textContent = "Analyze Media";
+          analyzeBtn.disabled = !currentFile;
+          
+          // Stop camera if active
+          if (cameraStream) {
+            cameraStream.getTracks().forEach(track => track.stop());
+            cameraStream = null;
+            isCameraOn = false;
+          }
+
+          // Update How It Works untuk Media
+howItWorksList.innerHTML = `
+  <li class="flex items-start gap-4">
+    <span class="w-10 h-10 rounded-full bg-[rgba(6,210,245,0.2)] text-[#00d4ff] grid place-items-center font-bold text-lg flex-shrink-0 border border-[rgba(6,210,245,0.3)]">1</span>
+    <div>
+      <h6 class="font-bold text-white mb-2">Upload Your Media</h6>
+      <div class="text-xs space-y-1.5">
+        <p class="text-gray-400">
+          <span class="text-[#00d4ff] font-semibold">📷 Gambar:</span>
+          <span class="text-white"> .jpg .png .webp .gif .bmp</span>
+        </p>
+        <p class="text-gray-400">
+          <span class="text-[#00d4ff] font-semibold">🎬 Video (max 1 min):</span>
+          <span class="text-white"> .mp4 .mov .avi .mkv .wmv .mpeg .webm</span>
+        </p>
+      </div>
+    </div>
+  </li>
+  <li class="flex items-start gap-4">
+    <span class="w-10 h-10 rounded-full bg-[rgba(6,210,245,0.2)] text-[#00d4ff] grid place-items-center font-bold text-lg flex-shrink-0 border border-[rgba(6,210,245,0.3)]">2</span>
+    <div>
+      <h6 class="font-bold text-white mb-1">AI Processing</h6>
+      <p class="text-sm text-gray-400">Our AI analyzes player movements and actions</p>
+    </div>
+  </li>
+  <li class="flex items-start gap-4">
+    <span class="w-10 h-10 rounded-full bg-[rgba(6,210,245,0.2)] text-[#00d4ff] grid place-items-center font-bold text-lg flex-shrink-0 border border-[rgba(6,210,245,0.3)]">3</span>
+    <div>
+      <h6 class="font-bold text-white mb-1">View Results</h6>
+      <p class="text-sm text-gray-400">See side-by-side comparison with AI overlays</p>
+    </div>
+  </li>
+`;
+          
+          proTipText.textContent = "For best results, upload videos with clear player visibility and minimal camera shake";
+          
+        } else {
+          // Switch to Camera mode
+          mediaUploadSection.classList.add("hidden");
+          cameraSection.classList.remove("hidden");
+          toggleCameraBtn.classList.remove("hidden");
+          btnText.textContent = "Start Live Analysis";
+          
+          howItWorksList.innerHTML = `
+  <li class="flex items-start gap-4">
+    <span class="w-10 h-10 rounded-full bg-[rgba(6,210,245,0.2)] text-[#00d4ff] grid place-items-center font-bold text-lg flex-shrink-0 border border-[rgba(6,210,245,0.3)]">1</span>
+    <div>
+      <h6 class="font-bold text-white mb-2">Enable Camera</h6> 
+<p class="text-sm text-gray-400">Allow camera access when prompted and turn on the camera</p>
+    </div>
+  </li>
+  <li class="flex items-start gap-4">
+    <span class="w-10 h-10 rounded-full bg-[rgba(6,210,245,0.2)] text-[#00d4ff] grid place-items-center font-bold text-lg flex-shrink-0 border border-[rgba(6,210,245,0.3)]">2</span>
+    <div>
+      <h6 class="font-bold text-white mb-1">AI Processing</h6>
+      <p class="text-sm text-gray-400">Our AI analyzes player movements and actions</p>
+    </div>
+  </li>
+  <li class="flex items-start gap-4">
+    <span class="w-10 h-10 rounded-full bg-[rgba(6,210,245,0.2)] text-[#00d4ff] grid place-items-center font-bold text-lg flex-shrink-0 border border-[rgba(6,210,245,0.3)]">3</span>
+    <div>
+      <h6 class="font-bold text-white mb-1">View Results</h6>
+      <p class="text-sm text-gray-400">See side-by-side comparison with AI overlays</p>
+    </div>
+  </li>
+`;
+          
+          proTipText.textContent = "Position your camera to capture the full field with good lighting for optimal tracking results";
+           
+          // Try to access camera
+          await startCamera();
+        }
+      });
+
+      // Start Camera Function
+async function startCamera() {
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ 
+      video: { 
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      } 
+    });
+    cameraPreview.srcObject = cameraStream;
+    cameraPlaceholder.classList.add("hidden");
+    isCameraOn = true;
+    analyzeBtn.disabled = false;
+    toggleCameraText.textContent = "Turn Off Camera";
+    
+    // Update status
+    document.getElementById("camera-status").innerHTML = `
+      <div class="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+      <p class="text-sm text-gray-300">Camera is active and ready to analyze</p>
+    `;
+    
+    return true;
+    
+  } catch (error) {
+    console.error("Camera access error:", error);
+    showNotification(
+      "error",
+      "Camera Access Failed",
+      "Unable to access camera. Please ensure camera permissions are granted and no other application is using the camera."
+    );
+    
+    // Update status to show error
+    document.getElementById("camera-status").innerHTML = `
+      <div class="w-3 h-3 rounded-full bg-red-500"></div>
+      <p class="text-sm text-red-400">Camera connection failed</p>
+    `;
+    
+    isCameraOn = false;
+    analyzeBtn.disabled = true;
+    toggleCameraText.textContent = "Turn On Camera";
+    
+    return false;
+  }
+}
+      // Stop Camera Function
+      function stopCamera() {
+        stopLiveStreaming();
+        
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(track => track.stop());
+          cameraStream = null;
+          cameraPreview.srcObject = null;
+          cameraPlaceholder.classList.remove("hidden");
+          isCameraOn = false;
+          analyzeBtn.disabled = true;
+          toggleCameraText.textContent = "Turn On Camera";
+          
+          document.getElementById("camera-status").innerHTML = `
+            <div class="w-3 h-3 rounded-full bg-gray-500"></div>
+            <p class="text-sm text-gray-400">Camera is turned off</p>
+          `;
+          
+          showNotification(
+            "success",
+            "Camera Turned Off",
+            "Camera has been successfully turned off."
+          );
+        }
+      }
+
+      // Toggle Camera Button
+toggleCameraBtn.addEventListener("click", async () => {
+  if (isCameraOn) {
+    stopCamera();
+  } else {
+    const started = await startCamera();
+    if (started) {
+      showNotification(
+        "success",
+        "Camera Turned On",
+        "Camera has been successfully activated and ready to analyze."
+      );
+    }
+  }
+});
+
+      function waitForCameraReady(timeout = 5000) {
+        return new Promise((resolve, reject) => {
+          if (!cameraPreview) {
+            reject(new Error("Camera preview unavailable."));
+            return;
+          }
+          if (cameraPreview.readyState >= 2) {
+            resolve();
+            return;
+          }
+          const cleanup = () => {
+            cameraPreview.removeEventListener("loadeddata", onLoaded);
+            cameraPreview.removeEventListener("error", onError);
+            clearTimeout(timer);
+          };
+          const onLoaded = () => {
+            cleanup();
+            resolve();
+          };
+          const onError = () => {
+            cleanup();
+            reject(new Error("Camera preview failed to start."));
+          };
+          const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error("Camera preview timed out."));
+          }, timeout);
+          cameraPreview.addEventListener("loadeddata", onLoaded, { once: true });
+          cameraPreview.addEventListener("error", onError, { once: true });
+        });
+      }
+
+      function captureCameraFrameBlob() {
+        return new Promise((resolve, reject) => {
+          if (!cameraPreview || !cameraPreview.videoWidth || !cameraPreview.videoHeight) {
+            reject(new Error("Camera stream is not ready."));
+            return;
+          }
+          let targetWidth = cameraPreview.videoWidth;
+          let targetHeight = cameraPreview.videoHeight;
+
+          if (targetWidth > LIVE_STREAM_MAX_WIDTH) {
+            const scale = LIVE_STREAM_MAX_WIDTH / targetWidth;
+            targetWidth = Math.round(targetWidth * scale);
+            targetHeight = Math.round(targetHeight * scale);
+          }
+          if (targetHeight > LIVE_STREAM_MAX_HEIGHT) {
+            const scale = LIVE_STREAM_MAX_HEIGHT / targetHeight;
+            targetWidth = Math.round(targetWidth * scale);
+            targetHeight = Math.round(targetHeight * scale);
+          }
+
+          captureCanvas.width = targetWidth;
+          captureCanvas.height = targetHeight;
+          captureCtx.drawImage(cameraPreview, 0, 0, captureCanvas.width, captureCanvas.height);
+          captureCanvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                reject(new Error("Failed to capture frame."));
+              } else {
+                resolve(blob);
+              }
+            },
+            "image/jpeg",
+            0.9
+          );
+        });
+      }
+
+      function updateLiveResult(url) {
+        const analVideo = document.getElementById("analyzed-video");
+        const analImage = document.getElementById("analyzed-image");
+        analVideo.pause();
+        analVideo.srcObject = null;
+        analVideo.removeAttribute("src");
+        analVideo.classList.add("hidden");
+        analImage.classList.remove("hidden");
+        analImage.src = url;
+        comparisonResults.classList.remove("hidden");
+      }
+
+      async function sendLiveFrame() {
+        if (!isLiveStreaming || isSendingLiveFrame) return;
+        isSendingLiveFrame = true;
+        try {
+          const frameBlob = await captureCameraFrameBlob();
+          const formData = new FormData();
+          formData.append("frame", frameBlob, "frame.jpg");
+
+          const response = await fetch("/live-frame", {
+            method: "POST",
+            body: formData,
+          });
+
+          if (!response.ok) {
+            let message = "Live frame processing failed.";
+            try {
+              const errJson = await response.json();
+              message = errJson.error || message;
+            } catch (_) {}
+            throw new Error(message);
+          }
+
+          const contentType = response.headers.get("Content-Type") || "image/jpeg";
+          const buffer = await response.arrayBuffer();
+          const annotatedBlob = new Blob([buffer], { type: contentType });
+          if (lastLiveFrameUrl) {
+            URL.revokeObjectURL(lastLiveFrameUrl);
+          }
+          lastLiveFrameUrl = URL.createObjectURL(annotatedBlob);
+          updateLiveResult(lastLiveFrameUrl);
+        } catch (error) {
+          console.error("Live streaming error:", error);
+          stopLiveStreaming({ clearFrame: false });
+          showNotification(
+            "error",
+            "Live Analysis Stopped",
+            error.message || "Unable to continue live analysis."
+          );
+        } finally {
+          isSendingLiveFrame = false;
+        }
+      }
+
+      function startLiveStreamingLoop() {
+        const loop = async () => {
+          if (!isLiveStreaming) return;
+          if (!isSendingLiveFrame) {
+            await sendLiveFrame();
+          }
+          if (isLiveStreaming) {
+            liveStreamTimeoutId = setTimeout(loop, LIVE_STREAM_INTERVAL_MS);
+          }
+        };
+        loop();
+      }
+
+      async function startLiveStreaming() {
+        if (!cameraStream || !isCameraOn) {
+          showNotification(
+            "error",
+            "Camera Not Active",
+            "Please turn on the camera first before starting live analysis."
+          );
+          return;
+        }
+        if (isLiveStreaming) {
+          return;
+        }
+        try {
+          await waitForCameraReady();
+        } catch (error) {
+          showNotification("error", "Camera Not Ready", error.message);
+          return;
+        }
+
+        displayResults(null, null, true, true);
+        comparisonResults.classList.remove("hidden");
+        resetBtnText.textContent = "Stop & Reset";
+        resetBtn.disabled = true;
+
+        isLiveStreaming = true;
+        btnText.textContent = "Stop Live Analysis";
+        analyzeBtn.disabled = false;
+        toggleCameraBtn.disabled = true;
+
+        showNotification(
+          "success",
+          "Live Analysis Started",
+          "Streaming camera feed for real-time AI overlays."
+        );
+
+        startLiveStreamingLoop();
+      }
+
+      function stopLiveStreaming({ clearFrame = false } = {}) {
+        if (isLiveStreaming) {
+          isLiveStreaming = false;
+          if (liveStreamTimeoutId) {
+            clearTimeout(liveStreamTimeoutId);
+            liveStreamTimeoutId = null;
+          }
+          isSendingLiveFrame = false;
+          btnText.textContent = "Start Live Analysis";
+          analyzeBtn.disabled = !isCameraOn;
+          toggleCameraBtn.disabled = false;
+          resetBtn.disabled = false;
+          resetBtnText.textContent = "Capture Again";
+        }
+
+        if (clearFrame) {
+          const analVideo = document.getElementById("analyzed-video");
+          const analImage = document.getElementById("analyzed-image");
+          analVideo.pause();
+          analVideo.srcObject = null;
+          analVideo.removeAttribute("src");
+          analVideo.classList.add("hidden");
+          analImage.classList.add("hidden");
+          analImage.removeAttribute("src");
+          if (lastLiveFrameUrl) {
+            URL.revokeObjectURL(lastLiveFrameUrl);
+            lastLiveFrameUrl = null;
+          }
+          comparisonResults.classList.add("hidden");
+        }
+      }
+
+      // File validation and display
+      function displayFileInfo(file) {
+        const validTypes = [
+          "video/mp4",
+          "video/x-msvideo",
+          "video/quicktime",
+          "video/x-matroska",
+          "image/jpeg",
+          "image/png",
+          "image/jpg",
+        ];
+        const maxSize = 500 * 1024 * 1024; // 500MB
+
+        if (!validTypes.includes(file.type)) {
+          showNotification(
+            "error",
+            "Invalid File Type",
+            "Please upload MP4, AVI, MOV, MKV, JPG, or PNG files only."
+          );
+          clearFileInfo();
+          return false;
+        }
+
+        if (file.size > maxSize) {
+          showNotification(
+            "error",
+            "File Too Large",
+            "File size must be under 500MB. Please compress your video or choose a smaller file."
+          );
+          clearFileInfo();
+          return false;
+        }
+
+        currentFile = file;
+        fileName.textContent = file.name;
+        const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+        fileSize.textContent = `${sizeInMB} MB`;
+        filePreview.classList.remove("hidden");
+        analyzeBtn.disabled = false;
+        return true;
+      }
+
+      function clearFileInfo() {
+        fi.value = "";
+        currentFile = null;
+        filePreview.classList.add("hidden");
+        analyzeBtn.disabled = true;
+      }
+
+      removeFileBtn.addEventListener("click", clearFileInfo);
+
+      // Dropzone interactions
+      if (dz && fi) {
+        const activate = () =>
+          dz.classList.add(
+            "ring-2",
+            "ring-[hsl(189_100%_50%)]",
+            "ring-offset-0"
+          );
+        const deactivate = () =>
+          dz.classList.remove(
+            "ring-2",
+            "ring-[hsl(189_100%_50%)]",
+            "ring-offset-0"
+          );
+
+        dz.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          activate();
+        });
+
+        dz.addEventListener("dragleave", (e) => {
+          e.preventDefault();
+          deactivate();
+        });
+
+        dz.addEventListener("drop", (e) => {
+          e.preventDefault();
+          deactivate();
+          if (e.dataTransfer?.files?.length) {
+            const file = e.dataTransfer.files[0];
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            fi.files = dt.files;
+            displayFileInfo(file);
+          }
+        });
+
+        fi.addEventListener("change", () => {
+          if (fi.files.length) {
+            displayFileInfo(fi.files[0]);
+          }
+        });
+      }
+
+      // Form submission
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        if (currentMode === "media") {
+          // Media upload mode
+          if (!currentFile) {
+            showNotification(
+              "error",
+              "No File Selected",
+              "Please select an image or video file first."
+            );
+            return;
+          }
+
+          showLoading();
+          isAnalyzing = true;
+          const formData = new FormData(form);
+
+          // DEMO: Simulate upload and analysis
+
+          fetch('/upload', {
+              method: 'POST',
+              body: formData
+          })
+          .then(response => response.json())
+          .then(data => {
+              hideLoading();
+
+              if (!data.success) {
+                  // Handle server-side error
+                  throw new Error(data.error || 'Unknown processing error');
+              }
+
+              // SUCCESS! We have the real URLs.
+              const originalUrl = URL.createObjectURL(currentFile); // Get original from browser
+              const analyzedUrl = data.analyzed_url; // Get analyzed from server
+              const isVideo = !data.is_image;
+
+              // Check validation warning
+              if (data.validation && !data.validation.is_valid) {
+                  showNotification(
+                      "warning",
+                      "Content Warning",
+                      data.validation.message + " Processing completed anyway."
+                  );
+              } else {
+                  // Show success
+                  showNotification(
+                      "success",
+                      "Analysis Complete",
+                      "Your footage has been successfully analyzed!"
+                  );
+              }
+
+              // Store analysis ID for LLM insights
+              window.currentAnalysisId = data.analysis_id;
+              window.currentIsImage = data.is_image;
+
+              // Call the original display function with the REAL data
+              setTimeout(() => {
+                displayResults(originalUrl, analyzedUrl, isVideo, false, data.analysis_id, data.statistics);
+              }, 300); // Short delay to let modal animate
+          })
+          .catch(error => {
+              hideLoading();
+              console.error("Error:", error);
+              showNotification("error", "Analysis Failed", error.message);
+          });
+          // --- END OF FIX ---
+
+        } else {
+          // Camera mode
+          if (!cameraStream || !isCameraOn) {
+            showNotification(
+              "error",
+              "Camera Not Active",
+              "Please turn on the camera first before starting analysis."
+            );
+            return;
+          }
+
+          if (isLiveStreaming) {
+            stopLiveStreaming();
+          } else {
+            await startLiveStreaming();
+          }
+        }
+      });
+
+      // Display analysis results
+      function displayResults(originalUrl, analyzedUrl, isVideo, isCameraMode, analysisId, statistics) {
+        // Hide all media elements first
+        document.getElementById("original-video").classList.add("hidden");
+        document.getElementById("original-image").classList.add("hidden");
+        document.getElementById("analyzed-video").classList.add("hidden");
+        document.getElementById("analyzed-image").classList.add("hidden");
+        
+        // Hide LLM insights section initially
+        const llmSection = document.getElementById("llm-insights-section");
+        llmSection.classList.add("hidden");
+
+        if (isCameraMode) {
+          resultsContainer.classList.remove("grid-cols-1", "md:grid-cols-2");
+          resultsContainer.classList.add("max-w-4xl", "mx-auto");
+          originalContainer.classList.add("hidden");
+
+          const analVideo = document.getElementById("analyzed-video");
+          const analImage = document.getElementById("analyzed-image");
+          analVideo.pause();
+          analVideo.srcObject = null;
+          analVideo.removeAttribute("src");
+          analVideo.classList.add("hidden");
+
+          if (analyzedUrl) {
+            analImage.src = analyzedUrl;
+          } else {
+            analImage.removeAttribute("src");
+          }
+          analImage.classList.remove("hidden");
+
+          resetBtnText.textContent = "Capture Again";
+        } else {
+          // Media mode - show comparison
+          resultsContainer.classList.add("grid-cols-1", "md:grid-cols-2");
+          resultsContainer.classList.remove("max-w-4xl", "mx-auto");
+          originalContainer.classList.remove("hidden");
+
+          if (isVideo) {
+            const origVideo = document.getElementById("original-video");
+            const analVideo = document.getElementById("analyzed-video");
+
+            origVideo.src = originalUrl;
+            origVideo.classList.remove("hidden");
+
+            analVideo.srcObject = null;
+            analVideo.src = analyzedUrl;
+            analVideo.load();
+            analVideo.play(); 
+             // Tell the <video> element to load the new source
+              
+            // analVideo.play(); // Play should be handled by 'autoplay'
+            analVideo.classList.remove("hidden");
+          } else {
+            const origImage = document.getElementById("original-image");
+            const analImage = document.getElementById("analyzed-image");
+
+            origImage.src = originalUrl;
+            origImage.classList.remove("hidden");
+
+            analImage.src = analyzedUrl;
+            analImage.classList.remove("hidden");
+            
+            // Show LLM insights section for images only
+            if (analysisId) {
+              llmSection.classList.remove("hidden");
+              setupLLMInsights(analysisId);
+              
+              // Save to localStorage for persistence (only server URL, not blob)
+              localStorage.setItem('lastAnalysis', JSON.stringify({
+                analysisId: analysisId,
+                analyzedUrl: analyzedUrl, // This is server URL from /output_video/
+                timestamp: Date.now()
+              }));
+            }
+          }
+          
+          // Update button text for media mode
+          resetBtnText.textContent = "Upload New File";
+        }
+
+        comparisonResults.classList.remove("hidden");
+        comparisonResults.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      }
+
+      // Reset functionality
+      resetBtn.addEventListener("click", () => {
+        if (currentMode === "camera") {
+          stopLiveStreaming({ clearFrame: true });
+          isAnalyzing = false;
+          analyzeBtn.disabled = !isCameraOn;
+        } else {
+          // Media mode - Upload new file
+          clearFileInfo();
+          isAnalyzing = false;
+          comparisonResults.classList.add("hidden");
+          
+          // Clear video sources
+          document.getElementById("original-video").src = "";
+          document.getElementById("analyzed-video").src = "";
+        }
+
+        // Scroll back to upload section
+        document
+          .getElementById("upload")
+          .scrollIntoView({ behavior: "smooth" });
+      });
+
+      // Demo Media Toggle Functionality
+      const btnShowImage = document.getElementById("btn-show-image");
+      const btnShowVideo = document.getElementById("btn-show-video");
+      const demoImageContainer = document.getElementById("demo-image-container");
+      const demoVideoContainer = document.getElementById("demo-video-container");
+      const demoImage = document.getElementById("demo-image");
+      const demoVideo = document.getElementById("demo-video");
+      const playDemoVideoBtn = document.getElementById("play-demo-video");
+      const imagePlaceholder = document.getElementById("image-placeholder");
+      const videoPlaceholder = document.getElementById("video-placeholder");
+
+      let currentDemoMode = "image";
+
+      // Toggle to Image
+      btnShowImage.addEventListener("click", () => {
+        if (currentDemoMode === "image") return;
+        
+        currentDemoMode = "image";
+        
+        // Update button styles with smooth animation
+        btnShowImage.classList.add("active");
+        btnShowImage.classList.remove("bg-transparent", "text-gray-400");
+        btnShowImage.classList.add("bg-[rgba(6,210,245,0.2)]", "text-[#00d4ff]", "border-[#00d4ff]");
+        btnShowImage.querySelector("svg").style.transform = "rotate(360deg)";
+        
+        btnShowVideo.classList.remove("active");
+        btnShowVideo.classList.remove("bg-[rgba(6,210,245,0.2)]", "text-[#00d4ff]", "border-[#00d4ff]");
+        btnShowVideo.classList.add("bg-transparent", "text-gray-400", "border-transparent");
+        btnShowVideo.querySelector("svg").style.transform = "rotate(0deg)";
+        
+        // Animate transition with scale effect
+        demoVideoContainer.style.transform = "scale(0.95)";
+        demoVideoContainer.style.opacity = "0";
+        demoVideo.pause();
+        
+        setTimeout(() => {
+          demoVideoContainer.style.pointerEvents = "none";
+          demoImageContainer.style.pointerEvents = "auto";
+          demoImageContainer.style.transform = "scale(1)";
+          demoImageContainer.style.opacity = "1";
+        }, 300);
+      });
+
+      // Toggle to Video
+      btnShowVideo.addEventListener("click", () => {
+        if (currentDemoMode === "video") return;
+        
+        currentDemoMode = "video";
+        
+        // Update button styles with smooth animation
+        btnShowVideo.classList.add("active");
+        btnShowVideo.classList.remove("bg-transparent", "text-gray-400");
+        btnShowVideo.classList.add("bg-[rgba(6,210,245,0.2)]", "text-[#00d4ff]", "border-[#00d4ff]");
+        btnShowVideo.querySelector("svg").style.transform = "rotate(360deg)";
+        
+        btnShowImage.classList.remove("active");
+        btnShowImage.classList.remove("bg-[rgba(6,210,245,0.2)]", "text-[#00d4ff]", "border-[#00d4ff]");
+        btnShowImage.classList.add("bg-transparent", "text-gray-400", "border-transparent");
+        btnShowImage.querySelector("svg").style.transform = "rotate(0deg)";
+        
+        // Animate transition with scale effect
+        demoImageContainer.style.transform = "scale(0.95)";
+        demoImageContainer.style.opacity = "0";
+        
+        setTimeout(() => {
+          demoImageContainer.style.pointerEvents = "none";
+          demoVideoContainer.style.pointerEvents = "auto";
+          demoVideoContainer.style.transform = "scale(1)";
+          demoVideoContainer.style.opacity = "1";
+          
+          // Show play button if video has src
+          if (demoVideo.src) {
+            playDemoVideoBtn.style.opacity = "1";
+          }
+        }, 300);
+      });
+
+      // Play/Pause Demo Video
+      playDemoVideoBtn.addEventListener("click", () => {
+        if (demoVideo.paused) {
+          demoVideo.play();
+          playDemoVideoBtn.style.opacity = "0";
+        } else {
+          demoVideo.pause();
+          playDemoVideoBtn.style.opacity = "1";
+        }
+      });
+
+      // Show play button when video is paused
+      demoVideo.addEventListener("pause", () => {
+        playDemoVideoBtn.style.opacity = "1";
+      });
+
+      demoVideo.addEventListener("play", () => {
+        playDemoVideoBtn.style.opacity = "0";
+      });
+
+      // Handle image load - hide placeholder
+      demoImage.addEventListener("load", () => {
+        if (demoImage.src && demoImage.src !== window.location.href) {
+          demoImage.style.opacity = "1";
+          imagePlaceholder.style.opacity = "0";
+          setTimeout(() => {
+            imagePlaceholder.style.display = "none";
+          }, 300);
+        }
+      });
+
+      // Handle video load - hide placeholder
+      demoVideo.addEventListener("loadeddata", () => {
+        if (demoVideo.src && demoVideo.src !== window.location.href) {
+          videoPlaceholder.style.opacity = "0";
+          setTimeout(() => {
+            videoPlaceholder.style.display = "none";
+            playDemoVideoBtn.style.opacity = "1";
+          }, 300);
+        }
+      });
+
+      // Function to set demo media (for future use)
+      window.setDemoImage = function(imageUrl) {
+        imagePlaceholder.style.display = "flex";
+        imagePlaceholder.style.opacity = "1";
+        demoImage.style.opacity = "0";
+        demoImage.src = imageUrl;
+      };
+
+      window.setDemoVideo = function(videoUrl) {
+        videoPlaceholder.style.display = "flex";
+        videoPlaceholder.style.opacity = "1";
+        demoVideo.src = videoUrl;
+      };
+
+      // Load showcase media on page load
+      window.addEventListener('DOMContentLoaded', function() {
+        // Load showcase image
+        window.setDemoImage('/static/images/showcase/showcase-1`.jpg');
+        
+        // Load showcase video
+        window.setDemoVideo('/static/videos/showcase/5sVid.mp4');
+      });
+
+      // Mobile menu toggle
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      const mobileMenu = document.getElementById('mobile-menu');
+      
+      if (mobileMenuBtn) {
+        mobileMenuBtn.addEventListener('click', () => {
+          mobileMenu.classList.toggle('hidden');
+        });
+      }
+
+      // LLM Insights Handler
+      function setupLLMInsights(analysisId) {
+        const getInsightsBtn = document.getElementById('get-insights-btn');
+        const insightsLoading = document.getElementById('insights-loading');
+        const insightsContent = document.getElementById('insights-content');
+        const insightsError = document.getElementById('insights-error');
+        const insightsText = document.getElementById('insights-text');
+        const insightsBackend = document.getElementById('insights-backend');
+        const insightsTime = document.getElementById('insights-time');
+        const insightsErrorText = document.getElementById('insights-error-text');
+        const retryBtn = document.getElementById('retry-insights-btn');
+        
+        // Toggle expand/collapse button
+        const toggleBtn = document.getElementById('toggle-insights-btn');
+        const toggleText = document.getElementById('toggle-text');
+        const toggleIcon = document.getElementById('toggle-icon');
+        const textWrapper = document.getElementById('insights-text-wrapper');
+        const fadeOverlay = document.getElementById('fade-overlay');
+        
+        // Reset state
+        insightsLoading.classList.add('hidden');
+        insightsContent.classList.add('hidden');
+        insightsError.classList.add('hidden');
+        getInsightsBtn.disabled = false;
+        
+        // Toggle expand/collapse functionality
+        if (toggleBtn) {
+          toggleBtn.onclick = () => {
+            if (textWrapper.classList.contains('expanded')) {
+              // Collapse
+              textWrapper.classList.remove('expanded');
+              fadeOverlay.classList.remove('hidden');
+              toggleIcon.style.transform = 'rotate(0deg)';
+              toggleText.textContent = 'View More';
+              textWrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else {
+              // Expand
+              textWrapper.classList.add('expanded');
+              fadeOverlay.classList.add('hidden');
+              toggleIcon.style.transform = 'rotate(180deg)';
+              toggleText.textContent = 'View Less';
+            }
+          };
+        }
+        
+        // Retry button handler
+        if (retryBtn) {
+          retryBtn.onclick = () => getInsightsBtn.click();
+        }
+        
+        // Format LLM insights text with proper structure
+        function formatInsightsText(text) {
+          // Split by double newlines or numbered sections
+          let formatted = text
+            // Replace **BOLD** with styled spans
+            .replace(/\*\*(.+?)\*\*/g, '<strong class="text-cyan-300 font-semibold">$1</strong>')
+            // Split into paragraphs
+            .split(/\n\n+/)
+            .map(para => {
+              para = para.trim();
+              if (!para) return '';
+              
+              // Check if it's a numbered section (1., 2., etc)
+              if (/^\d+\.\s+\*\*/.test(para)) {
+                // Section header
+                return `<div class="mb-3">
+                  <p class="text-gray-200">${para}</p>
+                </div>`;
+              } else if (/^\*\*\d+\./.test(para)) {
+                // Alternative numbered format
+                return `<div class="mb-3">
+                  <p class="text-gray-200">${para}</p>
+                </div>`;
+              } else {
+                // Regular paragraph
+                return `<p class="text-gray-300 mb-3">${para}</p>`;
+              }
+            })
+            .filter(p => p)
+            .join('');
+          
+          return formatted || text;
+        }
+        
+        // Click handler for get insights
+        const fetchInsights = async () => {
+          // Show loading
+          getInsightsBtn.disabled = true;
+          getInsightsBtn.textContent = 'Analyzing...';
+          insightsLoading.classList.remove('hidden');
+          insightsContent.classList.add('hidden');
+          insightsError.classList.add('hidden');
+          
+          // Add timeout warning after 8 seconds
+          let timeoutWarning = setTimeout(() => {
+            const loadingText = document.querySelector('#insights-loading p:last-child');
+            if (loadingText && !insightsLoading.classList.contains('hidden')) {
+              loadingText.textContent = 'Taking longer than expected... Please wait';
+              loadingText.classList.add('text-yellow-400');
+            }
+          }, 8000);
+          
+          try {
+            const response = await fetch(`/get-llm-insights/${analysisId}`, {
+              method: 'POST'
+            });
+            
+            clearTimeout(timeoutWarning);
+            const data = await response.json();
+            
+            insightsLoading.classList.add('hidden');
+            
+            if (data.success) {
+              // Format insights with proper paragraph structure
+              const formattedInsights = formatInsightsText(data.insights);
+              insightsText.innerHTML = formattedInsights;
+              insightsBackend.textContent = data.backend || 'Google Gemini';
+              insightsTime.textContent = `${data.processing_time.toFixed(1)}s`;
+              
+              if (data.cached) {
+                insightsTime.textContent += ' • Cached';
+              }
+              
+              insightsContent.classList.remove('hidden');
+              
+              // Check if text is long enough to need expand/collapse
+              const textHeight = insightsText.scrollHeight;
+              if (textHeight > 200) {
+                fadeOverlay.classList.remove('hidden');
+                toggleBtn.classList.remove('hidden');
+              } else {
+                fadeOverlay.classList.add('hidden');
+                toggleBtn.classList.add('hidden');
+                textWrapper.classList.add('expanded');
+              }
+              
+              getInsightsBtn.textContent = '✓ Analysis Complete';
+              getInsightsBtn.classList.add('opacity-50');
+            } else {
+              // Show error
+              insightsErrorText.textContent = data.error || 'Failed to generate insights';
+              insightsError.classList.remove('hidden');
+              getInsightsBtn.disabled = false;
+              getInsightsBtn.textContent = 'Get AI Analysis';
+            }
+          } catch (error) {
+            clearTimeout(timeoutWarning);
+            insightsLoading.classList.add('hidden');
+            insightsErrorText.textContent = `Network error: ${error.message}`;
+            insightsError.classList.remove('hidden');
+            getInsightsBtn.disabled = false;
+            getInsightsBtn.textContent = 'Get AI Analysis';
+          }
+        };
+        
+        getInsightsBtn.onclick = fetchInsights;
+      }
+    </script>
+
+    <!-- API Status Widget -->
+    <div id="api-status-widget" class="fixed bottom-4 right-4 bg-gray-800/90 backdrop-blur-sm p-4 rounded-lg border border-cyan-500/30 shadow-lg hidden">
+      <div class="flex items-center gap-3 mb-2">
+        <div class="flex items-center gap-2">
+          <span id="api-status-dot" class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+          <span class="text-sm font-medium text-gray-200">Gemini API</span>
+        </div>
+        <button id="close-api-widget" class="text-gray-500 hover:text-gray-300">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="text-xs text-gray-400 mb-2">
+        Status: <span id="api-status-text" class="text-green-400">Active</span>
+      </div>
+      <div class="text-xs text-gray-500 mb-2">
+        Limit: <span id="api-limit">60 req/min</span>
+      </div>
+      <a href="https://aistudio.google.com/app/apikey" target="_blank" 
+         class="text-xs text-cyan-400 hover:underline flex items-center gap-1">
+        View Dashboard
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+        </svg>
+      </a>
+    </div>
+
+    <script>
+      // API Status Widget
+      const apiWidget = document.getElementById('api-status-widget');
+      const closeWidget = document.getElementById('close-api-widget');
+      
+      // Show widget after 2 seconds
+      setTimeout(() => {
+        apiWidget.classList.remove('hidden');
+      }, 2000);
+      
+      // Close widget
+      closeWidget?.addEventListener('click', () => {
+        apiWidget.classList.add('hidden');
+      });
+      
+      // Check API status
+      async function checkAPIStatus() {
+        try {
+          const response = await fetch('/api/gemini-status');
+          const data = await response.json();
+          
+          const statusDot = document.getElementById('api-status-dot');
+          const statusText = document.getElementById('api-status-text');
+          const limitText = document.getElementById('api-limit');
+          
+          if (data.status === 'active') {
+            statusDot.className = 'w-2 h-2 bg-green-400 rounded-full animate-pulse';
+            statusText.textContent = 'Active';
+            statusText.className = 'text-green-400';
+            limitText.textContent = `${data.limits.per_minute} req/min, ${data.limits.per_day} req/day`;
+          } else {
+            statusDot.className = 'w-2 h-2 bg-red-400 rounded-full';
+            statusText.textContent = 'Error';
+            statusText.className = 'text-red-400';
+          }
+        } catch (error) {
+          console.error('Failed to check API status:', error);
+        }
+      }
+      
+      // Check status on load
+      checkAPIStatus();
+      
+      // Auto-hide after 10 seconds
+      setTimeout(() => {
+        apiWidget.classList.add('opacity-0', 'transition-opacity', 'duration-500');
+        setTimeout(() => apiWidget.classList.add('hidden'), 500);
+      }, 10000);
+    </script>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-900/50 border-t border-cyan-500/30 mt-20">
+      <div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <!-- Project Info -->
+          <div>
+            <h3 class="text-lg font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent mb-3">
+              CoachMind AI
+            </h3>
+            <p class="text-gray-400 text-sm">
+              Football player detection system powered by YOLOv8 and ByteTrack. 
+              Final project untuk mata kuliah AI.
+            </p>
+          </div>
+          
+          <!-- Tech Stack -->
+          <div>
+            <h3 class="text-lg font-semibold mb-3">Technology Stack</h3>
+            <div class="flex flex-wrap gap-2">
+              <span class="px-2 py-1 bg-cyan-500/20 rounded text-xs border border-cyan-500/30">YOLOv8</span>
+              <span class="px-2 py-1 bg-cyan-500/20 rounded text-xs border border-cyan-500/30">ByteTrack</span>
+              <span class="px-2 py-1 bg-cyan-500/20 rounded text-xs border border-cyan-500/30">OpenCV</span>
+              <span class="px-2 py-1 bg-cyan-500/20 rounded text-xs border border-cyan-500/30">Flask</span>
+              <span class="px-2 py-1 bg-cyan-500/20 rounded text-xs border border-cyan-500/30">PyTorch</span>
+            </div>
+          </div>
+          
+          <!-- Credits -->
+          <div>
+            <h3 class="text-lg font-semibold mb-3">Project Details</h3>
+            <p class="text-gray-400 text-sm">
+              Developed for AI Course Final Project<br>
+              Semester 5, 2025<br>
+              <span class="text-cyan-400">© CoachMind Team</span>
+            </p>
+          </div>
+        </div>
+        
+        <div class="mt-8 pt-6 border-t border-cyan-500/20 text-center text-gray-500 text-sm">
+          Made with ⚽ and 🤖 | Powered by AI & Computer Vision
+        </div>
+      </div>
+    </footer>
+
+    <!-- Restore Analysis State on Page Load -->
+    <script>
+      // Restore last analysis when user returns from history page
+      document.addEventListener('DOMContentLoaded', function() {
+        const savedAnalysis = localStorage.getItem('lastAnalysis');
+        
+        if (savedAnalysis) {
+          try {
+            const data = JSON.parse(savedAnalysis);
+            const now = Date.now();
+            const oneHour = 60 * 60 * 1000; // 1 hour validity
+            
+            // Check if data is still valid (less than 1 hour old)
+            if (data.timestamp && (now - data.timestamp) < oneHour) {
+              console.log('Restoring previous analysis:', data.analysisId);
+              
+              // For images only - fetch original from analysis
+              fetch(`/analysis/${data.analysisId}`)
+                .then(res => res.json())
+                .then(analysis => {
+                  if (analysis && analysis.is_image) {
+                    // Display the comparison results
+                    displayResults(
+                      analysis.original_path, // Original path from server
+                      data.analyzedUrl,        // Analyzed path we saved
+                      false,                   // Not a video
+                      false,                   // Not camera mode
+                      data.analysisId,         // Analysis ID
+                      null                     // Statistics (optional)
+                    );
+                  }
+                })
+                .catch(err => {
+                  console.error('Failed to restore analysis:', err);
+                  localStorage.removeItem('lastAnalysis');
+                });
+            } else {
+              console.log('Saved analysis expired, clearing...');
+              localStorage.removeItem('lastAnalysis');
+            }
+          } catch (error) {
+            console.error('Error restoring analysis:', error);
+            localStorage.removeItem('lastAnalysis');
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

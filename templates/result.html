@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Result — CoachMind</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>body{font-family:'Poppins',sans-serif;background:#071017;color:rgb(220 234 237 / 0.95)}</style>
+</head>
+<body class="antialiased">
+  <main class="min-h-screen px-6 py-10 max-w-5xl mx-auto">
+    <h1 class="text-3xl font-extrabold text-[hsl(189_100%_50%)] mb-6">AI-Enhanced Output</h1>
+    <div class="rounded-xl border border-[rgba(255,255,255,0.08)] p-4 bg-white/5">
+      <video src="{{ video_url }}" controls class="w-full rounded-lg bg-black"></video>
+    </div>
+    <div class="mt-6 flex items-center gap-4">
+      <a href="{{ video_url }}" download class="px-6 py-3 rounded-lg text-base font-semibold transform transition-transform hover:scale-105 shadow-[0_0_30px_rgba(0,255,255,0.25)] bg-[hsl(189_100%_50%)] text-black">Download Video</a>
+      <a href="{{ url_for('index') }}" class="px-6 py-3 rounded-lg text-base font-semibold border-2 border-[rgba(6,210,245,0.9)] text-white">Analyze Another</a>
+    </div>
+  </main>
+</body>
+</html>

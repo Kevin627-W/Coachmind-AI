@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis History - Football AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/hero.css') }}">
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            background: radial-gradient(
+                1200px 600px at 10% 10%,
+                rgba(2, 18, 23, 0.65),
+                transparent
+              ),
+              radial-gradient(
+                800px 400px at 90% 90%,
+                rgba(0, 60, 70, 0.35),
+                transparent
+              ),
+              #071017;
+        }
+        
+        .spider-chart-container {
+            max-width: 400px;
+            max-height: 400px;
+            margin: 0 auto;
+        }
+        
+        .history-card {
+            transition: all 0.3s ease;
+        }
+        
+        .history-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 30px rgba(0, 200, 210, 0.3);
+        }
+        
+        .stat-badge {
+            background: linear-gradient(135deg, rgba(6, 210, 245, 0.1), rgba(0, 200, 210, 0.1));
+            border: 1px solid rgba(6, 210, 245, 0.3);
+        }
+    </style>
+</head>
+<body class="text-white min-h-screen">
+    
+    <!-- Navbar -->
+    <nav class="fixed top-0 left-0 right-0 z-[100] bg-gray-900/80 backdrop-blur-md border-b border-cyan-500/30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
+          <div class="flex items-center space-x-8">
+            <a href="/" class="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent flex items-center gap-2">
+              <span class="text-3xl">⚽</span>
+              <span>CoachMind AI</span>
+            </a>
+            <div class="hidden md:flex space-x-4">
+              <a href="/" class="px-3 py-2 rounded-md text-sm font-medium hover:bg-cyan-500/20 transition">
+                Home
+              </a>
+              <a href="/history" class="px-3 py-2 rounded-md text-sm font-medium bg-cyan-500/30 transition">
+                History
+              </a>
+            </div>
+          </div>
+          <!-- Mobile menu button -->
+          <button id="mobile-menu-btn" class="md:hidden p-2 rounded-md hover:bg-cyan-500/20 transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <!-- Mobile menu -->
+      <div id="mobile-menu" class="hidden md:hidden bg-gray-800/95 border-t border-cyan-500/30">
+        <div class="px-2 pt-2 pb-3 space-y-1">
+          <a href="/" class="block px-3 py-2 rounded-md text-base font-medium hover:bg-cyan-500/20">Home</a>
+          <a href="/history" class="block px-3 py-2 rounded-md text-base font-medium bg-cyan-500/30">History</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Add top padding to account for fixed navbar -->
+    <div class="h-16"></div>
+
+    <div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        
+        <!-- Header -->
+        <div class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">
+                Analysis <span class="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">History</span>
+            </h1>
+            <p class="text-gray-300 text-lg">Track your football detection analysis over time</p>
+        </div>
+
+        <!-- Filters -->
+        <div class="flex flex-wrap justify-center gap-4 mb-8">
+            <button onclick="filterType('all')" id="filter-all" 
+                    class="px-6 py-2 rounded-full bg-cyan-500/30 hover:bg-cyan-500/50 transition border border-cyan-400/50">
+                All
+            </button>
+            <button onclick="filterType('image')" id="filter-image"
+                    class="px-6 py-2 rounded-full bg-gray-700/50 hover:bg-cyan-500/50 transition border border-gray-500/50">
+                Images
+            </button>
+            <button onclick="filterType('video')" id="filter-video"
+                    class="px-6 py-2 rounded-full bg-gray-700/50 hover:bg-cyan-500/50 transition border border-gray-500/50">
+                Videos
+            </button>
+        </div>
+
+        <!-- Stats Summary -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-lg p-6 border border-cyan-500/30">
+                <div class="text-gray-400 text-sm mb-2">Total Analyses</div>
+                <div class="text-3xl font-bold" id="total-count">{{ analyses|length }}</div>
+            </div>
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-lg p-6 border border-cyan-500/30">
+                <div class="text-gray-400 text-sm mb-2">Images</div>
+                <div class="text-3xl font-bold text-cyan-400" id="image-count">0</div>
+            </div>
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-lg p-6 border border-cyan-500/30">
+                <div class="text-gray-400 text-sm mb-2">Videos</div>
+                <div class="text-3xl font-bold text-blue-400" id="video-count">0</div>
+            </div>
+            <div class="bg-gray-800/50 backdrop-blur-sm rounded-lg p-6 border border-cyan-500/30">
+                <div class="text-gray-400 text-sm mb-2">Avg Processing</div>
+                <div class="text-3xl font-bold text-green-400" id="avg-time">0s</div>
+            </div>
+        </div>
+
+        <!-- History Cards -->
+        <div id="history-container" class="space-y-6">
+            {% if analyses %}
+                {% for analysis in analyses %}
+                <div class="history-card bg-gray-800/50 backdrop-blur-sm rounded-xl p-6 border border-cyan-500/30" 
+                     data-type="{{ analysis.file_type }}">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        
+                        <!-- Left: Info -->
+                        <div class="lg:col-span-1">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-xl font-bold text-cyan-400">
+                                    {% if analysis.file_type == 'image' %}📷{% else %}🎬{% endif %}
+                                    {{ analysis.file_type|capitalize }}
+                                </h3>
+                                <span class="text-sm text-gray-400">
+                                    {{ analysis.created_at }}
+                                </span>
+                            </div>
+                            
+                            <div class="space-y-3 text-sm">
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">File:</span>
+                                    <span class="font-mono text-xs">{{ analysis.filename[:20] }}...</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">Size:</span>
+                                    <span>{{ "%.2f"|format(analysis.file_size_mb) }} MB</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-gray-400">Processing:</span>
+                                    <span class="text-green-400">{{ "%.1f"|format(analysis.processing_time_sec) }}s</span>
+                                </div>
+                            </div>
+
+                            <!-- Statistics Badges -->
+                            <div class="mt-4 space-y-2">
+                                {% set stats = analysis.statistics %}
+                                {% if stats %}
+                                <div class="stat-badge rounded-lg p-2 text-xs">
+                                    <div class="flex justify-between">
+                                        <span>Players:</span>
+                                        <span class="font-bold">{{ stats.get('total_players', 0) }}</span>
+                                    </div>
+                                </div>
+                                <div class="stat-badge rounded-lg p-2 text-xs">
+                                    <div class="flex justify-between">
+                                        <span>Ball Detection:</span>
+                                        <span class="font-bold">{{ "%.0f"|format(stats.get('ball_detection_rate', 0)) }}%</span>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <a href="{{ url_for('outputs', filename=analysis.filename) }}" target="_blank"
+                               class="mt-4 block w-full text-center px-4 py-2 bg-cyan-500/30 hover:bg-cyan-500/50 rounded-lg transition border border-cyan-400/50">
+                                View Result
+                            </a>
+                        </div>
+
+                        <!-- Middle: Spider Chart -->
+                        <div class="lg:col-span-1 flex items-center justify-center">
+                            <div class="spider-chart-container w-full">
+                                <canvas id="spider-{{ analysis.id }}"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Right: Detailed Stats -->
+                        <div class="lg:col-span-1">
+                            <h4 class="text-lg font-semibold mb-4 text-cyan-400">Detection Details</h4>
+                            {% set stats = analysis.statistics %}
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between p-2 bg-gray-700/30 rounded">
+                                    <span class="text-gray-400">Total Objects:</span>
+                                    <span class="font-bold">{{ stats.get('total_detections', 0) }}</span>
+                                </div>
+                                <div class="flex justify-between p-2 bg-gray-700/30 rounded">
+                                    <span class="text-gray-400">Avg Confidence:</span>
+                                    <span class="font-bold text-green-400">{{ "%.1f"|format(stats.get('avg_confidence', 0) * 100) }}%</span>
+                                </div>
+                                <div class="flex justify-between p-2 bg-gray-700/30 rounded">
+                                    <span class="text-gray-400">Unique Players:</span>
+                                    <span class="font-bold">{{ stats.get('unique_player_ids', 0) }}</span>
+                                </div>
+                                <div class="flex justify-between p-2 bg-gray-700/30 rounded">
+                                    <span class="text-gray-400">Team Classified:</span>
+                                    <span class="font-bold text-cyan-400">{{ stats.get('players_with_team', 0) }}</span>
+                                </div>
+                            </div>
+
+                            {% if analysis.llm_insights %}
+                            <div class="mt-4 p-4 bg-gradient-to-br from-cyan-500/10 to-blue-500/10 rounded-lg border border-cyan-400/30">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <div class="bg-cyan-500/20 p-1 rounded">
+                                        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                                        </svg>
+                                    </div>
+                                    <span class="font-semibold text-cyan-300">AI Insights</span>
+                                    <span class="text-xs px-2 py-0.5 bg-cyan-500/20 text-cyan-300 rounded-full border border-cyan-400/30">Gemini</span>
+                                </div>
+                                <div class="text-sm text-gray-300 leading-relaxed max-h-32 overflow-y-auto">
+                                    {{ analysis.llm_insights }}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-20">
+                    <div class="text-6xl mb-4">📊</div>
+                    <h3 class="text-2xl font-bold mb-2">No Analysis Yet</h3>
+                    <p class="text-gray-400 mb-6">Start by uploading an image or video on the home page</p>
+                    <a href="/" class="inline-block px-6 py-3 bg-cyan-500 hover:bg-cyan-600 rounded-lg transition">
+                        Go to Home
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900/50 border-t border-cyan-500/30 mt-20">
+      <div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <!-- Project Info -->
+          <div>
+            <h3 class="text-lg font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent mb-3">
+              CoachMind AI
+            </h3>
+            <p class="text-gray-400 text-sm">
+              Football player detection system powered by YOLOv8 and ByteTrack. 
+              Final project untuk mata kuliah AI.
+            </p>
+          </div>
+          
+          <!-- Tech Stack -->
+          <div>
+            <h3 class="text-lg font-semibold mb-3">Technology Stack</h3>
+            <div class="flex flex-wrap gap-2">
+              <span class="px-2 py-1 bg-cyan-500/20 rounded text-xs border border-cyan-500/30">YOLOv8</span>
+              <span class="px-2 py-1 bg-cyan-500/20 rounded text-xs border border-cyan-500/30">ByteTrack</span>
+              <span class="px-2 py-1 bg-cyan-500/20 rounded text-xs border border-cyan-500/30">OpenCV</span>
+              <span class="px-2 py-1 bg-cyan-500/20 rounded text-xs border border-cyan-500/30">Flask</span>
+              <span class="px-2 py-1 bg-cyan-500/20 rounded text-xs border border-cyan-500/30">PyTorch</span>
+            </div>
+          </div>
+          
+          <!-- Credits -->
+          <div>
+            <h3 class="text-lg font-semibold mb-3">Project Details</h3>
+            <p class="text-gray-400 text-sm">
+              Developed for AI Course Final Project<br>
+              Semester 5, 2025<br>
+              <span class="text-cyan-400">© CoachMind Team</span>
+            </p>
+          </div>
+        </div>
+        
+        <div class="mt-8 pt-6 border-t border-cyan-500/20 text-center text-gray-500 text-sm">
+          Made with ⚽ and 🤖 | Powered by AI & Computer Vision
+        </div>
+      </div>
+    </footer>
+
+    <script id="analyses-data" type="application/json">
+        {{ analyses|tojson|safe }}
+    </script>
+    <script>
+        // Calculate stats
+        const analyses = JSON.parse(document.getElementById('analyses-data').textContent);
+        let imageCount = 0;
+        let videoCount = 0;
+        let totalTime = 0;
+
+        analyses.forEach(a => {
+            if (a.file_type === 'image') imageCount++;
+            else videoCount++;
+            totalTime += a.processing_time_sec;
+        });
+
+        document.getElementById('image-count').textContent = imageCount;
+        document.getElementById('video-count').textContent = videoCount;
+        document.getElementById('avg-time').textContent = analyses.length > 0 
+            ? (totalTime / analyses.length).toFixed(1) + 's' 
+            : '0s';
+
+        // Create spider charts
+        analyses.forEach(analysis => {
+            const stats = analysis.statistics ? JSON.parse(analysis.statistics) : {};
+            const ctx = document.getElementById(`spider-${analysis.id}`);
+            if (!ctx) return;
+
+            // Calculate spider metrics
+            const metrics = {
+                detection_count: Math.min(100, ((stats.total_players || 0) / 22) * 100),
+                confidence_score: (stats.avg_confidence || 0) * 100,
+                tracking_consistency: stats.unique_player_ids ? 
+                    Math.max(0, 100 - ((stats.unique_player_ids / (stats.total_players || 1)) * 100)) : 0,
+                ball_detection_rate: stats.ball_detection_rate || 0,
+                team_classification: stats.players_with_team ? 
+                    ((stats.players_with_team / (stats.total_players || 1)) * 100) : 0,
+                processing_speed: Math.min(100, (stats.processing_fps || 1) / 24 * 100)
+            };
+
+            new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: [
+                        'Detection Count',
+                        'Confidence',
+                        'Tracking',
+                        'Ball Detection',
+                        'Team Accuracy',
+                        'Speed'
+                    ],
+                    datasets: [{
+                        label: 'Performance',
+                        data: [
+                            metrics.detection_count,
+                            metrics.confidence_score,
+                            metrics.tracking_consistency,
+                            metrics.ball_detection_rate,
+                            metrics.team_classification,
+                            metrics.processing_speed
+                        ],
+                        backgroundColor: 'rgba(6, 210, 245, 0.2)',
+                        borderColor: 'rgba(6, 210, 245, 1)',
+                        borderWidth: 2,
+                        pointBackgroundColor: 'rgba(0, 200, 210, 1)',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: 'rgba(0, 200, 210, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        r: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                stepSize: 20,
+                                color: 'rgba(255, 255, 255, 0.5)',
+                                backdropColor: 'transparent'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            pointLabels: {
+                                color: 'rgba(255, 255, 255, 0.8)',
+                                font: {
+                                    size: 11
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        });
+
+        // Filter functionality
+        function filterType(type) {
+            const cards = document.querySelectorAll('.history-card');
+            const buttons = {
+                'all': document.getElementById('filter-all'),
+                'image': document.getElementById('filter-image'),
+                'video': document.getElementById('filter-video')
+            };
+
+            // Update button styles
+            Object.values(buttons).forEach(btn => {
+                btn.classList.remove('bg-cyan-500/30');
+                btn.classList.add('bg-gray-700/50');
+            });
+            buttons[type].classList.remove('bg-gray-700/50');
+            buttons[type].classList.add('bg-cyan-500/30');
+
+            // Filter cards
+            cards.forEach(card => {
+                if (type === 'all' || card.dataset.type === type) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        if (mobileMenuBtn) {
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+        }
+    </script>
+
+</body>
+</html>
