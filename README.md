@@ -293,6 +293,10 @@ Proyek ini dibuat untuk keperluan akademik (Tugas Akhir AI - Semester 5).
 
 ---
 
+## 📂 Lampiran Dokumentasi (PDF)
+
+File .pdf nya sudah ada di dalam Folder `docs/` 
+
 ## 📧 Kontak
 
 Untuk pertanyaan atau feedback, silakan hubungi:
